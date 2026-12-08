@@ -146,7 +146,7 @@
 </div>
 
 <script>
-  const SUPABASE_URL = 'https://jnzheagtroekmzqgwmvx.supabase.co';
+  const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuemhlYWd0cm9la216cWd3bXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2ODU3MTMsImV4cCI6MjExMjI2MTcxM30.Eb5Q9uKS_E9-3qgr6mndHD8mIQkAWt8Tl2QNRDadfCk';
   const ADMIN_TG_ID = '762605226';
 
@@ -154,9 +154,9 @@
   const tg = window.Telegram.WebApp;
   tg.expand();
 
-const rawUser = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? tg.initDataUnsafe.user : null;
-const currentUserId = rawUser ? String(rawUser.id) : ADMIN_TG_ID;
-const tgUser = rawUser || { id: ADMIN_TG_ID, first_name: 'Наталья', username: 'natadandelion' };
+  const rawUser = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? tg.initDataUnsafe.user : null;
+  const currentUserId = rawUser ? String(rawUser.id) : ADMIN_TG_ID;
+  const tgUser = rawUser || { id: ADMIN_TG_ID, first_name: 'Наталья', username: 'natadandelion' };
 
   let masterRow = null;
   let allSlots = [];
