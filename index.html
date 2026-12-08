@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Printnail.by — Кабинет эстетики ногтей</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #faf8f5;
@@ -209,6 +209,8 @@
       document.getElementById('datesList').innerHTML = '<div style="grid-column:span 3;color:#b33;font-size:12px;">Сбой: ' + e.message + '</div>';
     }
   }
+async function loadSlots() {
+  if (!masterRow) return;
 
     const today = new Date().toISOString().split('T')[0];
     const { data } = await db.from('slots')
