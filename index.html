@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Printnail.by — Кабинет эстетики ногтей</title>
+  <script src="https://telegram.org"></script>
+<script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --card: #ffffff;
+      --text: #2c2825;
+      --muted: #8c8279;
+      --accent: #b8967d;
+      --accent-soft: #f3ece6;
+      --border: #ebe4dc;
+      --success: #5a8f69;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px 16px 90px; -webkit-tap-highlight-color: transparent; }
+    .header { text-align: center; padding: 12px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .brand { font-size: 20px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; font-style: italic; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(44,40,37,0.03); }
+    .card-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .grid-dates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pill { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; font-size: 13px; cursor: pointer; transition: 0.2s; }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .grid-times { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .btn { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+    .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    .btn-sm { padding: 8px 12px; font-size: 12px; margin-top: 6px; width: auto; }
+    input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; margin-bottom: 10px; background: var(--bg); color: var(--text); }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0 18px; z-index: 10; }
+    .nav-item { font-size: 12px; color: var(--muted); text-align: center; cursor: pointer; flex: 1; }
+    .nav-item.active { color: var(--accent); font-weight: 600; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .row:last-child { border-bottom: none; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; top: 16px; left: 16px; right: 16px; background: var(--text); color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 13px; text-align: center; z-index: 99; }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<div class="header">
+  <div class="brand" id="studioTitle">Printnail.by</div>
+  <div class="subtitle">Кабинет эстетики ногтей · Минск</div>
+</div>
+
+<!-- ВКЛАДКА 1: ОНЛАЙН-ЗАПИСЬ -->
+<div id="tab-book">
+  <div class="card">
+    <div class="card-title">1. Выберите свободную дату</div>
+    <div id="datesList" class="grid-dates"><div style="grid-column:span 3;color:var(--muted);font-size:13px;">Загрузка расписания...</div></div>
+  </div>
+
+  <div class="card hidden" id="timesCard">
+    <div class="card-title">2. Свободное время <span class="badge" id="selectedDateLabel"></span></div>
+    <div id="timesList" class="grid-times"></div>
+  </div>
+
+  <div class="card hidden" id="confirmCard">
+    <div class="card-title">3. Подтверждение визита</div>
+    <input type="text" id="guestName" placeholder="Ваши Имя и Фамилия" />
+    <input type="tel" id="guestPhone" placeholder="Телефон (+375...)" />
+    <input type="text" id="guestNotes" placeholder="Пожелания (длина, дизайн, снятие)" />
+    <button class="btn" onclick="submitBooking()">✦ Записаться на визит</button>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 2: МОЯ ЗАПИСЬ -->
+<div id="tab-my" class="hidden">
+  <div class="card">
+    <div class="card-title">Мои предстоящие визиты 🤍</div>
+    <div id="myBookingsList" style="font-size:13px;color:var(--muted);">Загрузка...</div>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 3: ПРАЙС И АДРЕС -->
+<div id="tab-info" class="hidden">
+  <div class="card">
+    <div class="card-title">Прайс-лист ✦</div>
+    <div class="row"><span>Маникюр с покрытием гель-лак</span><b>65 BYN</b></div>
+    <div class="row"><span>Укрепление гелем / коррекция</span><b>75 BYN</b></div>
+    <div class="row"><span>Наращивание ногтей</span><b>95 BYN</b></div>
+    <div class="row"><span>Снятие чужого покрытия</span><b>10 BYN</b></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Локация кабинета 📍</div>
+    <p style="font-size:13px;line-height:1.5;color:var(--text);">г. Минск, индивидуальный кабинет Printnail.by.<br><span style="color:var(--muted);">Приём ведётся строго по предварительной записи.</span></p>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 4: КАБИНЕТ МАСТЕРА (ТОЛЬКО ДЛЯ ТЕБЯ) -->
+<div id="tab-admin" class="hidden">
+  <div class="card">
+    <div class="card-title">Добавить свободные окошки 🗓</div>
+    <input type="date" id="admDate" />
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <label style="font-size:12px;"><input type="checkbox" value="10:00" class="adm-time" checked style="width:auto;"> 10:00</label>
+      <label style="font-size:12px;"><input type="checkbox" value="12:00" class="adm-time" checked style="width:auto;"> 12:00</label>
+      <label style="font-size:12px;"><input type="checkbox" value="14:00" class="adm-time" checked style="width:auto;"> 14:00</label>
+      <label style="font-size:12px;"><input type="checkbox" value="16:00" class="adm-time" checked style="width:auto;"> 16:00</label>
+      <label style="font-size:12px;"><input type="checkbox" value="18:00" class="adm-time" style="width:auto;"> 18:00</label>
+    </div>
+    <button class="btn" onclick="adminCreateSlots()">+ Открыть окошки в графике</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Записи клиентов 📋</div>
+    <div id="adminBookingsList" style="font-size:13px;">Загрузка...</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Записать материалы визита 💅</div>
+    <input type="text" id="histClient" placeholder="Имя Фамилия клиентки" />
+    <input type="text" id="histBase" placeholder="1. База" />
+    <input type="text" id="histGel" placeholder="2. Гель" />
+    <input type="text" id="histColor" placeholder="3. Гель-лак / цвет" />
+    <input type="text" id="histTop" placeholder="4. Топ" />
+    <input type="text" id="histMedia" placeholder="5. Фильм / сериал / шоу" />
+    <input type="text" id="histNotes" placeholder="6. Заметки / динамика носки" />
+    <button class="btn" onclick="adminSaveHistory()">✓ Сохранить в карту визитов</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Режим продажи сервиса 🚀</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Когда приложение будет обкатано, включите этот переключатель, чтобы другие мастера могли регистрироваться и покупать подписку.</p>
+    <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+      <input type="checkbox" id="marketplaceToggle" onchange="toggleMarketplace()" style="width:auto;margin:0;">
+      <span>Открыть регистрацию для других мастеров</span>
+    </label>
+  </div>
+</div>
+
+<!-- НИЖНЯЯ НАВИГАЦИЯ -->
+<div class="nav">
+  <div class="nav-item active" onclick="switchTab('book', this)">🗓 Запись</div>
+  <div class="nav-item" onclick="switchTab('my', this)">💅 Мой визит</div>
+  <div class="nav-item" onclick="switchTab('info', this)">📍 Прайс</div>
+  <div class="nav-item hidden" id="navAdmin" onclick="switchTab('admin', this)">✦ Мастер</div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://jnzheagtroekmzqgwmvx.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_HhMH9eyF-Per2ZvuWN7oeA_Tr90nnWf';
+  const ADMIN_TG_ID = '762605226';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+
+  const tgUser = (tg.initDataUnsafe && tg.initDataUnsafe.user) || { id: ADMIN_TG_ID, first_name: 'Гость', username: '' };
+  const currentUserId = String(tgUser.id);
+  let masterRow = null;
+  let allSlots = [];
+  let selectedDate = null;
+  let selectedSlotId = null;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 3000);
+  }
+
+  async function initApp() {
+    if (tgUser.first_name) {
+      document.getElementById('guestName').value = tgUser.first_name + (tgUser.last_name ? ' ' + tgUser.last_name : '');
+    }
+    if (currentUserId === ADMIN_TG_ID) {
+      document.getElementById('navAdmin').classList.remove('hidden');
+    }
+
+    const { data: masters } = await db.from('masters').select('*').limit(1);
+    if (masters && masters.length > 0) {
+      masterRow = masters[0];
+      document.getElementById('studioTitle').textContent = masterRow.studio_name;
+      document.getElementById('marketplaceToggle').checked = Boolean(masterRow.is_public_marketplace);
+    }
+    await loadSlots();
+  }
+
+  async function loadSlots() {
+    if (!masterRow) return;
+    const today = new Date().toISOString().split('T')[0];
+    const { data } = await db.from('slots')
+      .select('*')
+      .eq('master_id', masterRow.id)
+      .gte('date_iso', today)
+      .order('date_iso', { ascending: true })
+      .order('time_str', { ascending: true });
+
+    allSlots = data || [];
+    renderDates();
+    renderAdminBookings();
+    renderMyBookings();
+  }
+
+  function renderDates() {
+    const freeSlots = allSlots.filter(s => s.status === 'free');
+    const uniqueDates = [...new Set(freeSlots.map(s => s.date_iso))];
+    const box = document.getElementById('datesList');
+
+    if (uniqueDates.length === 0) {
+      box.innerHTML = '<div style="grid-column:span 3;color:var(--muted);font-size:13px;">Свободных окошек пока нет 🤍</div>';
+      return;
+    }
+
+    box.innerHTML = uniqueDates.map(d => {
+      const [y, m, day] = d.split('-');
+      const active = d === selectedDate ? 'active' : '';
+      return `<div class="pill ${active}" onclick="selectDate('${d}')">${day}.${m}</div>`;
+    }).join('');
+  }
+
+  function selectDate(dateIso) {
+    selectedDate = dateIso;
+    selectedSlotId = null;
+    renderDates();
+    document.getElementById('timesCard').classList.remove('hidden');
+    document.getElementById('confirmCard').classList.add('hidden');
+    const [y, m, d] = dateIso.split('-');
+    document.getElementById('selectedDateLabel').textContent = `${d}.${m}.${y}`;
+
+    const times = allSlots.filter(s => s.date_iso === dateIso && s.status === 'free');
+    document.getElementById('timesList').innerHTML = times.map(s =>
+      `<div class="pill" id="slot_${s.id}" onclick="selectTime('${s.id}')">⏰ ${s.time_str}</div>`
+    ).join('');
+  }
+
+  function selectTime(slotId) {
+    selectedSlotId = slotId;
+    document.querySelectorAll('#timesList .pill').forEach(el => el.classList.remove('active'));
+    document.getElementById('slot_' + slotId).classList.add('active');
+    document.getElementById('confirmCard').classList.remove('hidden');
+  }
+
+  async function submitBooking() {
+    const name = document.getElementById('guestName').value.trim();
+    const phone = document.getElementById('guestPhone').value.trim();
+    const notes = document.getElementById('guestNotes').value.trim();
+    if (!name || !selectedSlotId) { showToast('Укажите Имя и выберите время'); return; }
+
+    let { data: client } = await db.from('clients').select('*').eq('master_id', masterRow.id).eq('telegram_id', currentUserId).maybeSingle();
+    if (!client) {
+      const res = await db.from('clients').insert([{
+        master_id: masterRow.id,
+        telegram_id: currentUserId,
+        telegram_username: tgUser.username || '',
+        full_name: name,
+        phone: phone,
+        notes: notes
+      }]).select().single();
+      client = res.data;
+    }
+
+    await db.from('slots').update({
+      status: 'booked',
+      client_id: client ? client.id : null,
+      client_name_snapshot: name,
+      notes: notes
+    }).eq('id', selectedSlotId);
+
+    showToast('Вы успешно записаны! 🤍');
+    document.getElementById('timesCard').classList.add('hidden');
+    document.getElementById('confirmCard').classList.add('hidden');
+    selectedDate = null;
+    await loadSlots();
+  }
+
+  async function renderMyBookings() {
+    const { data: clients } = await db.from('clients').select('id').eq('telegram_id', currentUserId);
+    const clientIds = (clients || []).map(c => c.id);
+    const mySlots = allSlots.filter(s => s.status === 'booked' && clientIds.includes(s.client_id));
+    const box = document.getElementById('myBookingsList');
+
+    if (mySlots.length === 0) {
+      box.innerHTML = 'У вас пока нет активных записей 🤍';
+      return;
+    }
+    box.innerHTML = mySlots.map(s => {
+      const [y, m, d] = s.date_iso.split('-');
+      return `<div class="row">
+        <div><b>${d}.${m}.${y} в ${s.time_str}</b><br><span style="color:var(--muted);">${s.client_name_snapshot}</span></div>
+        <button class="btn btn-outline btn-sm" onclick="cancelBooking('${s.id}')">Отменить</button>
+      </div>`;
+    }).join('');
+  }
+
+  async function cancelBooking(slotId) {
+    await db.from('slots').update({ status: 'free', client_id: null, client_name_snapshot: null, notes: null }).eq('id', slotId);
+    showToast('Запись отменена, окошко освобождено');
+    await loadSlots();
+  }
+
+  async function adminCreateSlots() {
+    const dateVal = document.getElementById('admDate').value;
+    if (!dateVal) { showToast('Выберите дату'); return; }
+    const checked = [...document.querySelectorAll('.adm-time:checked')].map(el => el.value);
+    if (checked.length === 0) { showToast('Отметьте хотя бы одно время'); return; }
+
+    const rows = checked.map(t => ({ master_id: masterRow.id, date_iso: dateVal, time_str: t, status: 'free' }));
+    await db.from('slots').upsert(rows, { onConflict: 'master_id,date_iso,time_str' });
+    showToast('Окошки добавлены в график! ✨');
+    await loadSlots();
+  }
+
+  function renderAdminBookings() {
+    const booked = allSlots.filter(s => s.status === 'booked');
+    const box = document.getElementById('adminBookingsList');
+    if (booked.length === 0) {
+      box.innerHTML = '<span style="color:var(--muted);">Активных записей пока нет</span>';
+      return;
+    }
+    box.innerHTML = booked.map(s => {
+      const [y, m, d] = s.date_iso.split('-');
+      return `<div class="row">
+        <div><b>${d}.${m} · ${s.time_str}</b> — ${s.client_name_snapshot}<br><span style="color:var(--muted);font-size:12px;">${s.notes || ''}</span></div>
+        <button class="btn btn-outline btn-sm" onclick="cancelBooking('${s.id}')">Освободить</button>
+      </div>`;
+    }).join('');
+  }
+
+  async function adminSaveHistory() {
+    const clientName = document.getElementById('histClient').value.trim();
+    if (!clientName) { showToast('Укажите имя клиентки'); return; }
+    await db.from('visit_history').insert([{
+      master_id: masterRow.id,
+      client_name: clientName,
+      base_coat: document.getElementById('histBase').value.trim(),
+      gel_coat: document.getElementById('histGel').value.trim(),
+      color_coat: document.getElementById('histColor').value.trim(),
+      top_coat: document.getElementById('histTop').value.trim(),
+      watched_media: document.getElementById('histMedia').value.trim(),
+      wear_notes: document.getElementById('histNotes').value.trim()
+    }]);
+    showToast('Карта визита сохранена! 💅');
+    ['histClient','histBase','histGel','histColor','histTop','histMedia','histNotes'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  async function toggleMarketplace() {
+    const val = document.getElementById('marketplaceToggle').checked;
+    await db.from('masters').update({ is_public_marketplace: val }).eq('id', masterRow.id);
+    showToast(val ? 'Режим продажи включен! 🚀' : 'Закрытый режим только для вас 🤍');
+  }
+
+  function switchTab(tabName, el) {
+    ['book', 'my', 'info', 'admin'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+    document.getElementById('tab-' + tabName).classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  initApp();
+</script>
+</body>
+</html>
