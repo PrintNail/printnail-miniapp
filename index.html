@@ -542,6 +542,19 @@
     const SUPABASE_URL = 'https://' + 'jnzheagtroekmzqgwmvx' + '.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuemhlYWd0cm9la216cWd3bXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2ODU3MTMsImV4cCI6MjExMjI2MTcxM30.Eb5Q9uKS_E9-3qgr6mndHD8mIQkAWt8Tl2QNRDadfCk';
   const SUPER_ADMIN_ID = '762605226';
+  const GAS_SYNC_URL = 'https://' + 'script.' + 'https://google.com';
+
+  async function syncWithGoogleSheet(payload) {
+    if (!masterRow || !masterRow.google_sync) return;
+    try {
+      await fetch(GAS_SYNC_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(Object.assign({ miniapp_sync: true }, payload))
+      });
+    } catch (e) {}
+  }
 
 
   const DEFAULT_PRICES = [
@@ -832,8 +845,18 @@
         price_estimate: 0
       }).eq('id', allSlots[slotIdx + 1].id);
     }
+    if (slotIdx !== -1) {
+      await syncWithGoogleSheet({
+        action: 'BOOK_SLOT',
+        dateIso: allSlots[slotIdx].date_iso,
+        timeStr: allSlots[slotIdx].time_str,
+        clientName: name,
+        slotsCount: needTwoSlots ? 2 : 1
+      });
+    }
 
     showToast('Вы успешно записаны! 🤍');
+    
     document.getElementById('timesCard').classList.add('hidden');
     document.getElementById('confirmCard').classList.add('hidden');
     selectedDate = null;
@@ -864,6 +887,14 @@
 
     if (target && allSlots[idx + 1] && String(allSlots[idx + 1].client_name_snapshot || '').includes('(продолж.)')) {
       await db.from('slots').update({ status: 'free', client_id: null, client_name_snapshot: null, notes: null, duration_slots: 1, price_estimate: 65 }).eq('id', allSlots[idx + 1].id);
+    }
+    if (target) {
+      await syncWithGoogleSheet({
+        action: 'CANCEL_SLOT',
+        dateIso: target.date_iso,
+        timeStr: target.time_str,
+        clientName: target.client_name_snapshot || ''
+      });
     }
 
     showToast('Запись отменена, окошко свободно');
@@ -1027,6 +1058,12 @@
 
     const rows = checked.map(t => ({ master_id: masterRow.id, date_iso: dateVal, time_str: t, status: 'free' }));
     await db.from('slots').upsert(rows, { onConflict: 'master_id,date_iso,time_str' });
+        await syncWithGoogleSheet({
+      action: 'OPEN_SLOTS',
+      dateIso: dateVal,
+      times: checked
+    });
+
     showToast('Окошки открыты в графике ✦');
     await loadSlots();
   }
