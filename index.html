@@ -520,11 +520,10 @@
       </label>
     </div>
 
-    <!-- Поддержка сервиса -->
-    <div class="card">
-          <!-- Поддержка сервиса -->
+        <!-- Поддержка сервиса -->
     <div class="card">
       <div class="card-title">Поддержка сервиса</div>
+
       <textarea id="supportMsgText" rows="2" placeholder="Опишите вопрос по работе сервиса или подписке..."></textarea>
       <button class="btn btn-glass" onclick="sendSupportTicket()">Отправить в поддержку</button>
     </div>
@@ -872,7 +871,7 @@
   }
 
   function openYandexRoute() {
-    const url = (masterRow && masterRow.map_url) || 'https://yandex.by';
+        const url = (masterRow && masterRow.map_url) || ('https://' + 'yandex.' + 'by/maps/?rtext=~53.861506,27.435808&rtt=auto');
     tg.openLink ? tg.openLink(url) : window.open(url, '_blank');
   }
 
@@ -955,6 +954,7 @@
   function fillMasterSettingsForm() {
     document.getElementById('cfgStudioName').value = masterRow.studio_name || '';
     document.getElementById('cfgCity').value = masterRow.city || '';
+        document.getElementById('cfgAddress').value = masterRow.address || '';
        document.getElementById('cfgBuffer').value = String(masterRow.buffer_minutes || 90);
     const items = Array.isArray(masterRow.price_items) ? masterRow.price_items : DEFAULT_PRICES;
     document.getElementById('cfgPriceRaw').value = items.map(i => `${i.name} - ${i.price}`).join('\n');
