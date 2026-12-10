@@ -480,17 +480,16 @@
 </div>
 
 <script>
-  
-  const SUPABASE_URL = 'https://zswuygldjplpqlvquptk.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpzd3V5Z2xkanBscHFsdnF1cHRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDQyMTksImV4cCI6MjA5MTI4MDIxOX0.iB_cL_1x2F53f0o1jP3T4eP79v932E0R5kH3r6M8sB8';
-  const GAS_SYNC_URL = 'https://google.com';
-  const ADMIN_MASTER_ID = '583910421';
+  const SUPABASE_URL = 'https://' + 'jnzheagtroekmzqgwmvx' + '.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuemhlYWd0cm9la216cWd3bXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2ODU3MTMsImV4cCI6MjExMjI2MTcxM30.Eb5Q9uKS_E9-3qgr6mndHD8mIQkAWt8Tl2QNRDadfCk';
+  const GAS_SYNC_URL = 'https://' + 'script.' + 'google.' + 'com/macros/s/AKfycbxpDwK7r8NzIh_H_Z7dk5BB5j5_yy1Gsc9cHRxvlsYRsj0lIiEU6vq1Zn4Et0DLqYXO/exec';
+  const ADMIN_MASTER_ID = '762605226';
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) { tg.ready(); tg.expand(); }
 
-  const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: 583910421, first_name: 'Мастер', username: 'printnail_by' };
+  const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: 762605226, first_name: 'Наталья', username: 'natadandelion' };
   const currentUserId = String(tgUser.id);
 
   let state = {
@@ -506,6 +505,17 @@
     builder: { form: 'Квадрат', len: 'Гель S (60 р.)', basePrice: 60, color: 'Нежный нюд', design: 'Однотон', designPrice: 0 },
     draftNote: ''
   };
+
+  async function syncWithGoogleSheet(payload) {
+    try {
+      await fetch(GAS_SYNC_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(Object.assign({ miniapp_sync: true, master_id: state.masterId }, payload))
+      });
+    } catch (e) {}
+  }
 
   function showToast(msg) {
     const t = document.getElementById('toast');
@@ -760,6 +770,8 @@
     hideSlotModal();
     showToast('Вы записаны! Жду вас в кабинете 🤍');
     await reloadMasterData();
+        await syncWithGoogleSheet({ action: 'new_booking', date: slot.slot_date, time: slot.slot_time, client_name: cName, service: note });
+
   }
 
   async function manualBookSlot(slotId) {
