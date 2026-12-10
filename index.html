@@ -333,7 +333,7 @@
       margin: 8px 0 12px;
     }
 
-        .color-dot {
+            .color-dot {
       width: 28px;
       height: 28px;
       border-radius: 50%;
@@ -341,57 +341,53 @@
       border: 2px solid rgba(255, 255, 255, 0.2);
     }
 
-          /* Кнопки-капсулы разделов (стиль референса со свечением и стрелкой) */
     .hub-list {
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 12px;
+      width: 100%;
     }
 
     .hub-btn {
+      -webkit-appearance: none;
+      appearance: none;
       width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 15px 18px;
+      padding: 15px 20px;
       border-radius: 999px;
       font-size: 14px;
       font-weight: 500;
-      color: var(--text);
+      color: var(--text) !important;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-light);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       cursor: pointer;
       transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      text-align: left;
     }
 
     .hub-btn:active {
       transform: scale(0.98);
     }
 
-    /* Вариант 1: Матовое стекло */
-    body.btn-glass .hub-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-light);
-      backdrop-filter: blur(14px);
-    }
-
-    /* Вариант 2: Неоновый контур */
     body.btn-neon .hub-btn {
-      background: rgba(12, 14, 18, 0.85);
+      background: rgba(14, 16, 22, 0.9);
       border: 1.5px solid var(--accent);
-      box-shadow: 0 0 16px var(--bg-glow), inset 0 0 10px var(--bg-glow);
+      box-shadow: 0 0 18px var(--bg-glow), inset 0 0 10px var(--bg-glow);
     }
 
-    /* Вариант 3: Мягкий градиент */
     body.btn-gradient .hub-btn {
-      background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, var(--bg-glow) 100%);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, var(--bg-glow) 100%);
       border: 1px solid var(--border-light);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
     }
 
     .hub-arrow {
-      font-size: 15px;
+      font-size: 16px;
       color: var(--accent);
-      opacity: 0.9;
+      font-weight: 600;
     }
 
     .back-bar {
@@ -400,15 +396,14 @@
       gap: 6px;
       font-size: 13px;
       color: var(--accent);
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
-      padding: 7px 14px;
+      padding: 8px 15px;
       border-radius: 999px;
       margin-bottom: 12px;
       cursor: pointer;
     }
 
-    /* Режимы фона */
     body.bg-aurora {
       background-image:
         radial-gradient(circle at 20% 0%, var(--bg-glow) 0%, transparent 55%),
@@ -426,7 +421,6 @@
       z-index: -1;
     }
 
-    /* Штампики лояльности */
     .stamps-grid {
       display: flex;
       flex-wrap: wrap;
@@ -455,7 +449,6 @@
       box-shadow: 0 0 14px var(--bg-glow);
     }
 
-    }
   </style>
 </head>
 <body>
