@@ -333,12 +333,14 @@
       margin: 8px 0 12px;
     }
 
-    .color-dot {
+        .color-dot {
       width: 28px;
       height: 28px;
       border-radius: 50%;
       cursor: pointer;
       border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
           /* Кнопки-капсулы разделов (стиль референса со свечением и стрелкой) */
     .hub-list {
       display: flex;
@@ -1410,10 +1412,8 @@
     showToast('Предпросмотр темы применён');
   }
 
-  async function saveThemeSettings() {
-    await db.from('masters').update({ theme_accent: tempAccent, theme_bg: tempBg }).eq('id', masterRow.id);
-    showToast('Фирменный стиль сохранён 🤍');
-  }
+ 
+
 
   async function toggleGoogleSync() {
     const val = document.getElementById('googleSyncToggle').checked;
