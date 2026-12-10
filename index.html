@@ -339,6 +339,120 @@
       border-radius: 50%;
       cursor: pointer;
       border: 2px solid rgba(255, 255, 255, 0.2);
+          /* Кнопки-капсулы разделов (стиль референса со свечением и стрелкой) */
+    .hub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .hub-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      text-align: left;
+    }
+
+    .hub-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Вариант 1: Матовое стекло */
+    body.btn-glass .hub-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-light);
+      backdrop-filter: blur(14px);
+    }
+
+    /* Вариант 2: Неоновый контур */
+    body.btn-neon .hub-btn {
+      background: rgba(12, 14, 18, 0.85);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 16px var(--bg-glow), inset 0 0 10px var(--bg-glow);
+    }
+
+    /* Вариант 3: Мягкий градиент */
+    body.btn-gradient .hub-btn {
+      background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, var(--bg-glow) 100%);
+      border: 1px solid var(--border-light);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .hub-arrow {
+      font-size: 15px;
+      color: var(--accent);
+      opacity: 0.9;
+    }
+
+    .back-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    /* Режимы фона */
+    body.bg-aurora {
+      background-image:
+        radial-gradient(circle at 20% 0%, var(--bg-glow) 0%, transparent 55%),
+        radial-gradient(circle at 85% 90%, var(--bg-glow) 0%, transparent 55%);
+    }
+
+    body.bg-photo::before {
+      content: '';
+      position: fixed;
+      inset: -20px;
+      background-image: var(--user-bg-photo);
+      background-size: cover;
+      background-position: center;
+      filter: blur(22px) brightness(0.35);
+      z-index: -1;
+    }
+
+    /* Штампики лояльности */
+    .stamps-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 14px 0;
+    }
+
+    .stamp-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px dashed var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stamp-circle.done {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 0 14px var(--bg-glow);
+    }
+
     }
   </style>
 </head>
@@ -429,118 +543,315 @@
       <button class="btn" onclick="openYandexRoute()">Построить маршрут (Яндекс Карты)</button>
     </div>
   </div>
+  <!-- ВКЛАДКА 4 ДЛЯ КЛИЕНТА: «ДЛЯ ТЕБЯ» (КОНСТРУКТОР, БОНУСЫ, УХОД) -->
+  <div id="tab-client-hub" class="hidden">
+    <!-- Главное меню 4-й вкладки клиента -->
+    <div id="clientHubHome" class="card">
+      <div class="card-title" id="clientHubCardTitle">Для тебя 🤍</div>
+      <div class="hub-list">
+        <button class="hub-btn" id="btnOpenBuilder" onclick="openClientSub('builder')">
+          <span>Конструктор образа</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" id="btnOpenLoyalty" onclick="openClientSub('loyalty')">
+          <span>Карта бонусов</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" id="btnOpenCare" onclick="openClientSub('care')">
+          <span>Уход за покрытием</span><span class="hub-arrow">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Подэкран 1: Конструктор образа -->
+    <div id="clientSub-builder" class="hidden">
+      <div class="back-bar" onclick="backToClientHub()">← Назад</div>
+      <div class="card">
+        <div class="card-title">Собери свой маникюр ✦</div>
+        <p class="card-desc">1. Форма ногтей:</p>
+        <div class="grid-times" id="bldFormList">
+          <div class="pill active" onclick="pickBuilderOpt('form', 'Квадрат', this)">Квадрат</div>
+          <div class="pill" onclick="pickBuilderOpt('form', 'Мягкий квадрат', this)">Мягкий квадрат</div>
+          <div class="pill" onclick="pickBuilderOpt('form', 'Миндаль', this)">Миндаль</div>
+          <div class="pill" onclick="pickBuilderOpt('form', 'Овал', this)">Овал</div>
+        </div>
+
+        <p class="card-desc" style="margin-top:12px;">2. Длина:</p>
+        <div class="grid-times" id="bldLenList">
+          <div class="pill" onclick="pickBuilderOpt('len', 'Без покрытия (40 р.)', this, 40)">Без покрытия</div>
+          <div class="pill active" onclick="pickBuilderOpt('len', 'Гель S (60 р.)', this, 60)">Гель S</div>
+          <div class="pill" onclick="pickBuilderOpt('len', 'Гель M (65 р.)', this, 65)">Гель M</div>
+          <div class="pill" onclick="pickBuilderOpt('len', 'Гель L / Наращ. (80 р.)', this, 80)">Гель L / Наращ.</div>
+        </div>
+
+        <p class="card-desc" style="margin-top:12px;">3. Оттенок:</p>
+        <div class="grid-times" id="bldColorList">
+          <div class="pill active" onclick="pickBuilderOpt('color', 'Нежный нюд', this)">Нежный нюд</div>
+          <div class="pill" onclick="pickBuilderOpt('color', 'Молочный / белый', this)">Молочный</div>
+          <div class="pill" onclick="pickBuilderOpt('color', 'Яркий / тёмный', this)">Яркий / тёмный</div>
+          <div class="pill" onclick="pickBuilderOpt('color', 'Выберем на месте', this)">Выберем на месте</div>
+        </div>
+
+        <p class="card-desc" style="margin-top:12px;">4. Дизайн:</p>
+        <div class="grid-times" id="bldDesignList">
+          <div class="pill active" onclick="pickBuilderOpt('design', 'Однотон', this, 0)">Однотон</div>
+          <div class="pill" onclick="pickBuilderOpt('design', 'Френч (+5 р.)', this, 5)">Френч (+5 р.)</div>
+          <div class="pill" onclick="pickBuilderOpt('design', 'Втирка / Стемпинг (+10 р.)', this, 10)">Втирка / Стемпинг</div>
+          <div class="pill" onclick="pickBuilderOpt('design', 'Градиент (+10 р.)', this, 10)">Градиент (+10 р.)</div>
+        </div>
+
+        <div class="quote-box" id="builderSummaryBox" style="margin-top:14px;">
+          Образ: Квадрат · Гель S · Нежный нюд · Однотон<br><b>Ориентировочно: 60 р.</b>
+        </div>
+        <button class="btn" onclick="applyBuilderToBooking()">Записаться с этим образом</button>
+      </div>
+    </div>
+
+    <!-- Подэкран 2: Карта бонусов -->
+    <div id="clientSub-loyalty" class="hidden">
+      <div class="back-bar" onclick="backToClientHub()">← Назад</div>
+      <div class="card">
+        <div class="card-title">Карта лояльности 🤍</div>
+        <p class="card-desc" id="loyaltyRewardDesc">Бонус за регулярность визитов:</p>
+        <div class="stamps-grid" id="clientStampsGrid"></div>
+        <div class="quote-box" id="loyaltyProgressText" style="text-align:center;">Загрузка ваших визитов...</div>
+      </div>
+    </div>
+
+    <!-- Подэкран 3: Уход за покрытием -->
+    <div id="clientSub-care" class="hidden">
+      <div class="back-bar" onclick="backToClientHub()">← Назад</div>
+      <div class="card">
+        <div class="card-title">Памятка по уходу ✦</div>
+        <div class="quote-box">
+          • В первые 24 часа избегайте длительного распаривания рук в горячей воде.<br>
+          • Используйте масло для кутикулы каждый день — это продлевает свежесть маникюра.<br>
+          • При уборке с бытовой химией надевайте перчатки.<br>
+          • Оптимальный срок носки покрытия — 3–3.5 недели.
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ВКЛАДКА 4: КАБИНЕТ МАСТЕРА -->
-  <div id="tab-admin" class="hidden">
-    <!-- Кабинет владельца платформы (виден только Super-Admin) -->
-    <div class="card hidden" id="superAdminCard" style="border-color: var(--accent);">
-      <div class="card-title">Кабинет владельца платформы ✦</div>
-      <div class="stat-grid">
-        <div class="stat-box"><div class="stat-val" id="saMastersCount">1</div><div class="stat-lbl">Мастеров на платформе</div></div>
-        <div class="stat-box"><div class="stat-val" id="saMyClientsCount">0</div><div class="stat-lbl">Ваших клиентов</div></div>
-        <div class="stat-box"><div class="stat-val" id="saTotalClientsCount">0</div><div class="stat-lbl">Всего клиентов в сети</div></div>
-        <div class="stat-box"><div class="stat-val" id="saPromoCount">0</div><div class="stat-lbl">Продвигаемых анкет</div></div>
+    <div id="tab-admin" class="hidden">
+    <!-- Главное меню кабинета (7 капсул + Кабинет владельца) -->
+    <div id="adminHubHome" class="card">
+      <div class="card-title">Кабинет мастера ✦</div>
+      <div class="hub-list">
+        <button class="hub-btn hidden" id="hubBtnOwner" onclick="openAdminSub('owner')" style="border-color:var(--accent);">
+          <span>Кабинет владельца</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" onclick="openAdminSub('schedule')">
+          <span>Расписание</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" onclick="openAdminSub('finance')">
+          <span>Финансы</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" onclick="openAdminSub('price')">
+          <span>Прайс и адрес</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" onclick="openAdminSub('style')">
+          <span>Стиль и фон</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" onclick="openAdminSub('loyalty')">
+          <span>Лояльность</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" onclick="openAdminSub('promo')">
+          <span>Продвижение</span><span class="hub-arrow">→</span>
+        </button>
+        <button class="hub-btn" onclick="openAdminSub('support')">
+          <span>Поддержка</span><span class="hub-arrow">→</span>
+        </button>
       </div>
     </div>
 
-    <!-- Статистика мастера по месяцам -->
-    <div class="card">
-      <div class="card-title">
-        <span>Статистика кабинета</span>
-        <input type="month" id="statMonthPicker" onchange="renderMasterStats()" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" />
+    <!-- ЭКРАН 0: КАБИНЕТ ВЛАДЕЛЬЦА -->
+    <div id="adminSub-owner" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card" style="border-color: var(--accent);">
+        <div class="card-title">Кабинет владельца платформы ✦</div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-val" id="saMastersCount">1</div><div class="stat-lbl">Мастеров на платформе</div></div>
+          <div class="stat-box"><div class="stat-val" id="saMyClientsCount">0</div><div class="stat-lbl">Ваших клиентов</div></div>
+          <div class="stat-box"><div class="stat-val" id="saTotalClientsCount">0</div><div class="stat-lbl">Всего клиентов в сети</div></div>
+          <div class="stat-box"><div class="stat-val" id="saPromoCount">0</div><div class="stat-lbl">Продвигаемых анкет</div></div>
+        </div>
+        <label id="marketplaceWrap" style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:12px;">
+          <input type="checkbox" id="marketplaceToggle" onchange="toggleMarketplace()" style="width:auto;margin:0;">
+          <span>Открыть регистрацию новых мастеров</span>
+        </label>
       </div>
-      <div class="stat-grid">
-        <div class="stat-box"><div class="stat-val" id="stRevenue">0 р.</div><div class="stat-lbl">Выручка за месяц</div></div>
-        <div class="stat-box"><div class="stat-val" id="stVisits">0</div><div class="stat-lbl">Проведено визитов</div></div>
-        <div class="stat-box"><div class="stat-val" id="stNewClients">0</div><div class="stat-lbl">Новых клиентов</div></div>
-        <div class="stat-box"><div class="stat-val" id="stCancelled">0</div><div class="stat-lbl">Отменено записей</div></div>
+    </div>
+
+    <!-- ЭКРАН 1: РАСПИСАНИЕ -->
+    <div id="adminSub-schedule" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card">
+        <div class="card-title">Открыть окошки в графике</div>
+        <input type="date" id="admDate" />
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;">
+          <label><input type="checkbox" value="10:00" class="adm-time" checked style="width:auto;"> 10:00</label>
+          <label><input type="checkbox" value="12:00" class="adm-time" checked style="width:auto;"> 12:00</label>
+          <label><input type="checkbox" value="14:00" class="adm-time" checked style="width:auto;"> 14:00</label>
+          <label><input type="checkbox" value="16:00" class="adm-time" checked style="width:auto;"> 16:00</label>
+          <label><input type="checkbox" value="18:00" class="adm-time" style="width:auto;"> 18:00</label>
+          <label><input type="checkbox" value="20:00" class="adm-time" style="width:auto;"> 20:00</label>
+        </div>
+        <button class="btn" onclick="adminCreateSlots()">Открыть окошки</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Предстоящие записи</div>
+        <div id="adminBookingsList" style="font-size:13px;">Загрузка...</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Буфер времени и город</div>
+        <input type="text" id="cfgCity" placeholder="Город (для часового пояса)" />
+        <select id="cfgBuffer">
+          <option value="30">Закрывать запись за 30 мин до визита</option>
+          <option value="60">Закрывать запись за 1 час до визита</option>
+          <option value="90" selected>Закрывать запись за 1.5 часа до визита</option>
+          <option value="120">Закрывать запись за 2 часа до визита</option>
+          <option value="1440">Не принимать запись день в день</option>
+        </select>
+        <button class="btn btn-glass" onclick="saveMasterSettings()">Сохранить правила графика</button>
       </div>
     </div>
 
-    <!-- Управление графиком -->
-    <div class="card">
-      <div class="card-title">Управление окошками</div>
-      <input type="date" id="admDate" />
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;">
-        <label><input type="checkbox" value="10:00" class="adm-time" checked style="width:auto;"> 10:00</label>
-        <label><input type="checkbox" value="12:00" class="adm-time" checked style="width:auto;"> 12:00</label>
-        <label><input type="checkbox" value="14:00" class="adm-time" checked style="width:auto;"> 14:00</label>
-        <label><input type="checkbox" value="16:00" class="adm-time" checked style="width:auto;"> 16:00</label>
-        <label><input type="checkbox" value="18:00" class="adm-time" style="width:auto;"> 18:00</label>
-        <label><input type="checkbox" value="20:00" class="adm-time" style="width:auto;"> 20:00</label>
+    <!-- ЭКРАН 2: ФИНАНСЫ И КОНВЕРТЫ -->
+    <div id="adminSub-finance" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card">
+        <div class="card-title">
+          <span>Статистика за месяц</span>
+          <input type="month" id="statMonthPicker" onchange="renderMasterStats()" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" />
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-val" id="stRevenue">0 р.</div><div class="stat-lbl">Выручка за месяц</div></div>
+          <div class="stat-box"><div class="stat-val" id="stVisits">0</div><div class="stat-lbl">Проведено визитов</div></div>
+          <div class="stat-box"><div class="stat-val" id="stNewClients">0</div><div class="stat-lbl">Новых клиентов</div></div>
+          <div class="stat-box"><div class="stat-val" id="stCancelled">0</div><div class="stat-lbl">Отменено записей</div></div>
+        </div>
       </div>
-      <button class="btn" onclick="adminCreateSlots()">Открыть окошки в графике</button>
-    </div>
-
-    <!-- Ближайшие записи клиентов -->
-    <div class="card">
-      <div class="card-title">Предстоящие записи</div>
-      <div id="adminBookingsList" style="font-size:13px;">Загрузка...</div>
-    </div>
-
-    <!-- Редактирование профиля, прайса и буфера -->
-    <div class="card">
-      <div class="card-title">Настройки кабинета и прайса</div>
-      <input type="text" id="cfgStudioName" placeholder="Название студии" />
-      <input type="text" id="cfgCity" placeholder="Город (для часового пояса)" />
-      <input type="text" id="cfgAddress" placeholder="Адрес и код домофона" />
-      <select id="cfgBuffer">
-        <option value="30">Закрывать запись за 30 мин до визита</option>
-        <option value="60">Закрывать запись за 1 час до визита</option>
-        <option value="90" selected>Закрывать запись за 1.5 часа до визита</option>
-        <option value="120">Закрывать запись за 2 часа до визита</option>
-        <option value="1440">Не принимать запись день в день</option>
-      </select>
-      <textarea id="cfgPriceRaw" rows="5" placeholder="Прайс (каждая строка: Услуга - Цена)"></textarea>
-      <button class="btn" onclick="saveMasterSettings()">Сохранить настройки и прайс</button>
-    </div>
-
-    <!-- Конструктор цвета и фона -->
-    <div class="card">
-      <div class="card-title">Конструктор стиля и цвета</div>
-      <p class="card-desc">Выберите акцентный оттенок и глубину фона для вашей витрины:</p>
-      <div class="color-dots">
-        <div class="color-dot" style="background:#d4a387;" onclick="previewTheme('#d4a387', '#0b0c0f')"></div>
-        <div class="color-dot" style="background:#e295b3;" onclick="previewTheme('#e295b3', '#100b0e')"></div>
-        <div class="color-dot" style="background:#8fb8a2;" onclick="previewTheme('#8fb8a2', '#0a0f0d')"></div>
-        <div class="color-dot" style="background:#9aa8e8;" onclick="previewTheme('#9aa8e8', '#0a0c12')"></div>
-        <div class="color-dot" style="background:#d8c38a;" onclick="previewTheme('#d8c38a', '#0f0e0a')"></div>
+      <div class="card">
+        <div class="card-title">Конверты накоплений 🤍</div>
+        <input type="number" id="dailyIncomeCalc" placeholder="Сумма выручки за день (например: 140)" oninput="renderEnvelopesCalc()" />
+        <div id="envelopesListBox"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <input type="text" id="newEnvName" placeholder="Новый конверт" style="margin:0;" />
+          <input type="number" id="newEnvPct" placeholder="%" style="width:76px;margin:0;" />
+          <button class="btn btn-sm" onclick="addNewEnvelope()">+</button>
+        </div>
       </div>
-      <button class="btn btn-glass" onclick="saveThemeSettings()">Применить оформление</button>
+    </div>
+    <!-- ЭКРАН 3: ПРАЙС И АДРЕС -->
+    <div id="adminSub-price" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card">
+        <div class="card-title">Прайс и адрес кабинета</div>
+        <input type="text" id="cfgAddress" placeholder="Адрес и код домофона" />
+        <textarea id="cfgPriceRaw" rows="6" placeholder="Прайс (каждая строка: Услуга - Цена)"></textarea>
+        <button class="btn" onclick="saveMasterSettings()">Сохранить прайс и адрес</button>
+      </div>
     </div>
 
-    <!-- Синхронизация и продвижение -->
-    <div class="card">
-      <div class="card-title">Интеграции и продвижение</div>
-      <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:10px;">
-        <input type="checkbox" id="googleSyncToggle" onchange="toggleGoogleSync()" style="width:auto;margin:0;">
-        <span>Зеркалировать записи в Google Таблицу</span>
-      </label>
-      <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:10px;">
-        <input type="checkbox" id="promoToggle" onchange="togglePromoStatus()" style="width:auto;margin:0;">
-        <span>Продвижение в топе каталога города</span>
-      </label>
-      <label id="marketplaceWrap" class="hidden" style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
-        <input type="checkbox" id="marketplaceToggle" onchange="toggleMarketplace()" style="width:auto;margin:0;">
-        <span>Открыть регистрацию новых мастеров</span>
-      </label>
+    <!-- ЭКРАН 4: СТИЛЬ И ФОН (ЖИВОЙ ПРЕДПРОСМОТР) -->
+    <div id="adminSub-style" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card">
+        <div class="card-title">Живой предпросмотр витрины ✦</div>
+        <div class="hub-btn" style="pointer-events:none;margin-bottom:10px;">
+          <span>Пример кнопки-капсулы</span><span class="hub-arrow">→</span>
+        </div>
+        <p class="card-desc">1. Оттенок акцента:</p>
+        <div class="color-dots">
+          <div class="color-dot" style="background:#d4a387;" onclick="previewTheme('#d4a387', '#0b0c0f')"></div>
+          <div class="color-dot" style="background:#e295b3;" onclick="previewTheme('#e295b3', '#100b0e')"></div>
+          <div class="color-dot" style="background:#8fb8a2;" onclick="previewTheme('#8fb8a2', '#0a0f0d')"></div>
+          <div class="color-dot" style="background:#9aa8e8;" onclick="previewTheme('#9aa8e8', '#0a0c12')"></div>
+          <div class="color-dot" style="background:#d8c38a;" onclick="previewTheme('#d8c38a', '#0f0e0a')"></div>
+        </div>
+
+        <p class="card-desc">2. Стиль кнопок-капсул:</p>
+        <div class="grid-dates" style="margin-bottom:12px;">
+          <div class="pill" id="stBtn-glass" onclick="previewBtnStyle('glass')">Стекло</div>
+          <div class="pill" id="stBtn-neon" onclick="previewBtnStyle('neon')">Неон</div>
+          <div class="pill" id="stBtn-gradient" onclick="previewBtnStyle('gradient')">Градиент</div>
+        </div>
+
+        <p class="card-desc">3. Фон экрана:</p>
+        <div class="grid-dates" style="margin-bottom:12px;">
+          <div class="pill" id="stBg-graphite" onclick="previewBgMode('graphite')">Графит</div>
+          <div class="pill" id="stBg-aurora" onclick="previewBgMode('aurora')">Сияние</div>
+          <div class="pill" id="stBg-photo" onclick="previewBgMode('photo')">Фото</div>
+        </div>
+        <input type="text" id="cfgBgPhotoUrl" placeholder="Ссылка на фото фона (необязательно)" oninput="previewBgPhotoUrl()" />
+
+        <p class="card-desc">4. Название и подпись студии:</p>
+        <input type="text" id="cfgStudioName" placeholder="Название студии" />
+        <input type="text" id="cfgStudioSub" placeholder="Подпись под названием" />
+
+        <button class="btn" onclick="saveThemeSettings()">Сохранить стиль витрины</button>
+      </div>
     </div>
 
-        <!-- Поддержка сервиса -->
-    <div class="card">
-      <div class="card-title">Поддержка сервиса</div>
+    <!-- ЭКРАН 5: ЛОЯЛЬНОСТЬ И ВКЛАДКА КЛИЕНТА -->
+    <div id="adminSub-loyalty" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card">
+        <div class="card-title">Клиентская вкладка и бонусы</div>
+        <input type="text" id="cfgClientTabTitle" placeholder="Название вкладки (Например: Для тебя)" />
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin:8px 0;">
+          <input type="checkbox" id="cfgEnableBuilder" checked style="width:auto;margin:0;">
+          <span>Включить игру «Конструктор образа»</span>
+        </label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin:8px 0;">
+          <input type="checkbox" id="cfgEnableLoyalty" checked style="width:auto;margin:0;">
+          <span>Включить накопительную карту бонусов</span>
+        </label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin:8px 0 12px;">
+          <input type="checkbox" id="cfgEnableCare" checked style="width:auto;margin:0;">
+          <span>Включить памятку по уходу</span>
+        </label>
+        <input type="number" id="cfgLoyaltyGoal" placeholder="Визитов до подарка (например: 5)" />
+        <input type="text" id="cfgLoyaltyReward" placeholder="Текст подарка (например: Бесплатный дизайн)" />
+        <button class="btn" onclick="saveLoyaltySettings()">Сохранить настройки лояльности</button>
+      </div>
+    </div>
 
-      <textarea id="supportMsgText" rows="2" placeholder="Опишите вопрос по работе сервиса или подписке..."></textarea>
-      <button class="btn btn-glass" onclick="sendSupportTicket()">Отправить в поддержку</button>
+    <!-- ЭКРАН 6: ПРОДВИЖЕНИЕ И СИНХРОНИЗАЦИЯ -->
+    <div id="adminSub-promo" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card">
+        <div class="card-title">Продвижение и синхронизация</div>
+        <button class="btn btn-glass" onclick="copyInviteLink()" style="margin-bottom:14px;">Скопировать ссылку для Instagram</button>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+          <input type="checkbox" id="googleSyncToggle" onchange="toggleGoogleSync()" style="width:auto;margin:0;">
+          <span>Зеркалировать записи в Google Таблицу</span>
+        </label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="promoToggle" onchange="togglePromoStatus()" style="width:auto;margin:0;">
+          <span>Продвижение в топе каталога города</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 7: ПОДДЕРЖКА -->
+    <div id="adminSub-support" class="hidden">
+      <div class="back-bar" onclick="backToAdminHub()">← Назад в кабинет</div>
+      <div class="card">
+        <div class="card-title">Поддержка сервиса</div>
+        <textarea id="supportMsgText" rows="3" placeholder="Опишите ваш вопрос или идею по работе сервиса..."></textarea>
+        <button class="btn" onclick="sendSupportTicket()">Отправить в поддержку</button>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- НИЖНЯЯ НАВИГАЦИЯ (СТИЛЬ IOS GLASS) -->
+<!-- НИЖНЯЯ НАВИГАЦИЯ (4 ВКЛАДКИ ДЛЯ ВСЕХ) -->
 <div class="nav" id="bottomNav">
   <div class="nav-item active" onclick="switchTab('book', this)">Запись</div>
   <div class="nav-item" onclick="switchTab('my', this)">Мой визит</div>
   <div class="nav-item" onclick="switchTab('info', this)">Прайс и адрес</div>
+  <div class="nav-item hidden" id="navClientHub" onclick="switchTab('client-hub', this)">Для тебя</div>
   <div class="nav-item hidden" id="navAdmin" onclick="switchTab('admin', this)">Кабинет</div>
 </div>
 
@@ -604,13 +915,30 @@
     setTimeout(() => t.classList.add('hidden'), 3000);
   }
 
-  function applyTheme(accent, bg) {
+    let tempBtnStyle = 'glass';
+  let tempBgMode = 'graphite';
+  let tempBgPhoto = '';
+
+  function applyTheme(accent, bg, btnStyle, bgMode, bgPhoto) {
     tempAccent = accent || '#d4a387';
     tempBg = bg || '#0b0c0f';
+    tempBtnStyle = btnStyle || tempBtnStyle || 'glass';
+    tempBgMode = bgMode || tempBgMode || 'graphite';
+    tempBgPhoto = bgPhoto !== undefined ? bgPhoto : tempBgPhoto;
+
     document.documentElement.style.setProperty('--accent', tempAccent);
     document.documentElement.style.setProperty('--bg', tempBg);
     document.documentElement.style.setProperty('--bg-glow', tempAccent + '26');
+
+    document.body.classList.remove('btn-glass', 'btn-neon', 'btn-gradient', 'bg-aurora', 'bg-photo');
+    document.body.classList.add('btn-' + tempBtnStyle);
+    if (tempBgMode === 'aurora') document.body.classList.add('bg-aurora');
+    if (tempBgMode === 'photo' && tempBgPhoto) {
+      document.body.classList.add('bg-photo');
+      document.documentElement.style.setProperty('--user-bg-photo', `url('${tempBgPhoto}')`);
+    }
   }
+
 
   async function initApp() {
     try {
@@ -707,14 +1035,29 @@
 
     renderPriceAndAddress();
 
+        applyTheme(master.theme_accent, master.theme_bg, master.btn_style, master.bg_mode, master.bg_photo_url);
+    document.getElementById('studioSubtitle').textContent = (master.studio_subtitle || 'Кабинет эстетики ногтей') + ' · ' + (master.city || 'Минск');
+
+    const tabTitle = master.client_tab_title || 'Для тебя';
+    document.getElementById('navClientHub').textContent = tabTitle;
+    document.getElementById('clientHubCardTitle').textContent = tabTitle + ' 🤍';
+
+    const hasAnyClientFeature = (master.enable_builder !== false) || (master.enable_loyalty !== false) || (master.enable_care !== false);
+    document.getElementById('btnOpenBuilder').classList.toggle('hidden', master.enable_builder === false);
+    document.getElementById('btnOpenLoyalty').classList.toggle('hidden', master.enable_loyalty === false);
+    document.getElementById('btnOpenCare').classList.toggle('hidden', master.enable_care === false);
+
     if (isOwnerOfThisCabinet || currentUserId === SUPER_ADMIN_ID) {
       document.getElementById('navAdmin').classList.remove('hidden');
+      document.getElementById('navClientHub').classList.add('hidden');
       fillMasterSettingsForm();
+      renderEnvelopesCalc();
+    } else if (hasAnyClientFeature) {
+      document.getElementById('navClientHub').classList.remove('hidden');
     }
 
     if (currentUserId === SUPER_ADMIN_ID) {
-      document.getElementById('superAdminCard').classList.remove('hidden');
-      document.getElementById('marketplaceWrap').classList.remove('hidden');
+      document.getElementById('hubBtnOwner').classList.remove('hidden');
       await loadSuperAdminStats();
     }
 
@@ -1023,6 +1366,15 @@
     document.getElementById('googleSyncToggle').checked = Boolean(masterRow.google_sync);
     document.getElementById('promoToggle').checked = Boolean(masterRow.is_promoted);
     document.getElementById('marketplaceToggle').checked = Boolean(masterRow.is_public_marketplace);
+        document.getElementById('cfgStudioSub').value = masterRow.studio_subtitle || 'Кабинет эстетики ногтей';
+    document.getElementById('cfgBgPhotoUrl').value = masterRow.bg_photo_url || '';
+    document.getElementById('cfgClientTabTitle').value = masterRow.client_tab_title || 'Для тебя';
+    document.getElementById('cfgEnableBuilder').checked = masterRow.enable_builder !== false;
+    document.getElementById('cfgEnableLoyalty').checked = masterRow.enable_loyalty !== false;
+    document.getElementById('cfgEnableCare').checked = masterRow.enable_care !== false;
+    document.getElementById('cfgLoyaltyGoal').value = String(masterRow.loyalty_goal || 5);
+    document.getElementById('cfgLoyaltyReward').value = masterRow.loyalty_reward || 'Бесплатный дизайн на 5-й визит';
+
   }
 
   async function saveMasterSettings() {
@@ -1156,12 +1508,219 @@
     showToast('Обращение отправлено в поддержку 🤍');
   }
 
-  function switchTab(tabName, el) {
-    ['book', 'my', 'info', 'admin'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
-    document.getElementById('tab-' + tabName).classList.remove('hidden');
+    function switchTab(tabName, el) {
+    ['book', 'my', 'info', 'client-hub', 'admin'].forEach(t => {
+      const node = document.getElementById('tab-' + t);
+      if (node) node.classList.add('hidden');
+    });
+    const target = document.getElementById('tab-' + tabName);
+    if (target) target.classList.remove('hidden');
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     el.classList.add('active');
+    if (tabName === 'admin') backToAdminHub();
+    if (tabName === 'client-hub') backToClientHub();
   }
+
+  function openAdminSub(subName) {
+    document.getElementById('adminHubHome').classList.add('hidden');
+    ['owner', 'schedule', 'finance', 'price', 'style', 'loyalty', 'promo', 'support'].forEach(s => {
+      document.getElementById('adminSub-' + s).classList.add('hidden');
+    });
+    document.getElementById('adminSub-' + subName).classList.remove('hidden');
+  }
+
+  function backToAdminHub() {
+    ['owner', 'schedule', 'finance', 'price', 'style', 'loyalty', 'promo', 'support'].forEach(s => {
+      document.getElementById('adminSub-' + s).classList.add('hidden');
+    });
+    document.getElementById('adminHubHome').classList.remove('hidden');
+  }
+
+  function openClientSub(subName) {
+    document.getElementById('clientHubHome').classList.add('hidden');
+    ['builder', 'loyalty', 'care'].forEach(s => {
+      document.getElementById('clientSub-' + s).classList.add('hidden');
+    });
+    document.getElementById('clientSub-' + subName).classList.remove('hidden');
+    if (subName === 'loyalty') renderClientLoyalty();
+  }
+
+  function backToClientHub() {
+    ['builder', 'loyalty', 'care'].forEach(s => {
+      document.getElementById('clientSub-' + s).classList.add('hidden');
+    });
+    document.getElementById('clientHubHome').classList.remove('hidden');
+  }
+
+  function previewBtnStyle(styleName) {
+    applyTheme(tempAccent, tempBg, styleName, tempBgMode, tempBgPhoto);
+    ['glass', 'neon', 'gradient'].forEach(st => {
+      const el = document.getElementById('stBtn-' + st);
+      if (el) el.classList.toggle('active', st === styleName);
+    });
+  }
+
+  function previewBgMode(modeName) {
+    const photoUrl = document.getElementById('cfgBgPhotoUrl').value.trim();
+    applyTheme(tempAccent, tempBg, tempBtnStyle, modeName, photoUrl);
+    ['graphite', 'aurora', 'photo'].forEach(md => {
+      const el = document.getElementById('stBg-' + md);
+      if (el) el.classList.toggle('active', md === modeName);
+    });
+  }
+
+  function previewBtnBgAurora() {
+    previewBgMode('aurora');
+  }
+
+  function previewBgPhotoUrl() {
+    const url = document.getElementById('cfgBgPhotoUrl').value.trim();
+    if (url) previewBgMode('photo');
+  }
+
+  async function saveThemeSettings() {
+    const studioName = document.getElementById('cfgStudioName').value.trim() || masterRow.studio_name;
+    const studioSub = document.getElementById('cfgStudioSub').value.trim() || 'Кабинет эстетики ногтей';
+    const photoUrl = document.getElementById('cfgBgPhotoUrl').value.trim();
+
+    const { data } = await db.from('masters').update({
+      studio_name: studioName,
+      studio_subtitle: studioSub,
+      theme_accent: tempAccent,
+      theme_bg: tempBg,
+      btn_style: tempBtnStyle,
+      bg_mode: tempBgMode,
+      bg_photo_url: photoUrl
+    }).eq('id', masterRow.id).select().single();
+
+    if (data) {
+      masterRow = data;
+      document.getElementById('studioTitle').textContent = masterRow.studio_name;
+      document.getElementById('studioSubtitle').textContent = studioSub + ' · ' + (masterRow.city || 'Минск');
+      showToast('Стиль и оформление сохранены ✦');
+    }
+  }
+  function renderEnvelopesCalc() {
+    const box = document.getElementById('envelopesListBox');
+    if (!box || !masterRow) return;
+    const envs = Array.isArray(masterRow.envelopes) ? masterRow.envelopes : [
+      { name: 'Аренда и обязательные', pct: 40 },
+      { name: 'Материалы и расходники', pct: 15 },
+      { name: 'Налоги', pct: 10 },
+      { name: 'Подушка безопасности', pct: 15 },
+      { name: 'Личный доход', pct: 20 }
+    ];
+    const income = Number(document.getElementById('dailyIncomeCalc').value) || 0;
+    box.innerHTML = envs.map((e, idx) => {
+      const sum = Math.round((income * Number(e.pct || 0)) / 100);
+      return `<div class="row">
+        <span>${e.name} <span class="badge">${e.pct}%</span></span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <b>${sum} р.</b>
+          <span onclick="removeEnvelope(${idx})" style="color:var(--danger);cursor:pointer;font-size:14px;">×</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function addNewEnvelope() {
+    const name = document.getElementById('newEnvName').value.trim();
+    const pct = Number(document.getElementById('newEnvPct').value);
+    if (!name || !pct) { showToast('Укажите название и процент'); return; }
+    const envs = Array.isArray(masterRow.envelopes) ? [...masterRow.envelopes] : [];
+    envs.push({ name, pct });
+    const { data } = await db.from('masters').update({ envelopes: envs }).eq('id', masterRow.id).select().single();
+    if (data) {
+      masterRow = data;
+      document.getElementById('newEnvName').value = '';
+      document.getElementById('newEnvPct').value = '';
+      renderEnvelopesCalc();
+      showToast('Конверт добавлен 🤍');
+    }
+  }
+
+  async function removeEnvelope(idx) {
+    const envs = Array.isArray(masterRow.envelopes) ? [...masterRow.envelopes] : [];
+    envs.splice(idx, 1);
+    const { data } = await db.from('masters').update({ envelopes: envs }).eq('id', masterRow.id).select().single();
+    if (data) {
+      masterRow = data;
+      renderEnvelopesCalc();
+    }
+  }
+
+  async function saveLoyaltySettings() {
+    const tabTitle = document.getElementById('cfgClientTabTitle').value.trim() || 'Для тебя';
+    const enBuilder = document.getElementById('cfgEnableBuilder').checked;
+    const enLoyalty = document.getElementById('cfgEnableLoyalty').checked;
+    const enCare = document.getElementById('cfgEnableCare').checked;
+    const goal = Number(document.getElementById('cfgLoyaltyGoal').value) || 5;
+    const reward = document.getElementById('cfgLoyaltyReward').value.trim() || 'Бесплатный дизайн на 5-й визит';
+
+    const { data } = await db.from('masters').update({
+      client_tab_title: tabTitle,
+      enable_builder: enBuilder,
+      enable_loyalty: enLoyalty,
+      enable_care: enCare,
+      loyalty_goal: goal,
+      loyalty_reward: reward
+    }).eq('id', masterRow.id).select().single();
+
+    if (data) {
+      masterRow = data;
+      showToast('Настройки лояльности сохранены ✦');
+    }
+  }
+
+  function copyInviteLink() {
+    const botLink = 'https://' + 't.' + 'me/printnail_by_bot?startapp=m_' + masterRow.telegram_id;
+    navigator.clipboard && navigator.clipboard.writeText(botLink);
+    showToast('Ссылка скопирована: ' + botLink);
+  }
+
+  let builderState = { form: 'Квадрат', len: 'Гель S (60 р.)', basePrice: 60, color: 'Нежный нюд', design: 'Однотон', designPrice: 0 };
+
+  function pickBuilderOpt(cat, label, el, priceVal) {
+    el.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    builderState[cat] = label;
+    if (cat === 'len') builderState.basePrice = priceVal;
+    if (cat === 'design') builderState.designPrice = priceVal;
+    const total = builderState.basePrice + builderState.designPrice;
+    document.getElementById('builderSummaryBox').innerHTML =
+      `Образ: ${builderState.form} · ${builderState.len} · ${builderState.color} · ${builderState.design}<br><b>Ориентировочно: ${total} р.</b>`;
+  }
+
+  function applyBuilderToBooking() {
+    const summary = `${builderState.form}, ${builderState.len}, ${builderState.color}, ${builderState.design}`;
+    document.getElementById('guestNotes').value = summary;
+    const bookNav = document.querySelectorAll('#bottomNav .nav-item')[0];
+    switchTab('book', bookNav);
+    showToast('Образ добавлен в пожелания к записи 🤍');
+  }
+
+  async function renderClientLoyalty() {
+    const goal = Number((masterRow && masterRow.loyalty_goal) || 5);
+    const reward = (masterRow && masterRow.loyalty_reward) || 'Бесплатный дизайн на 5-й визит';
+    document.getElementById('loyaltyRewardDesc').textContent = 'Подарок: ' + reward;
+
+    const { count } = await db.from('slots')
+      .select('*', { count: 'exact', head: true })
+      .eq('master_id', masterRow.id)
+      .eq('status', 'booked')
+      .ilike('client_name_snapshot', '%' + (clientProfile ? clientProfile.full_name.split(' ')[0] : tgUser.first_name) + '%');
+
+    const visits = (count || 0) % goal;
+    let html = '';
+    for (let i = 1; i <= goal; i++) {
+      html += `<div class="stamp-circle ${i <= visits ? 'done' : ''}">${i === goal ? '🎁' : i}</div>`;
+    }
+    document.getElementById('clientStampsGrid').innerHTML = html;
+    const left = goal - visits;
+    document.getElementById('loyaltyProgressText').innerHTML = `Накоплено штампиков: <b>${visits} из ${goal}</b> · До подарка осталось визитов: <b>${left}</b>`;
+  }
+
+
 
   initApp();
 </script>
