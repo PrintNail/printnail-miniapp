@@ -691,6 +691,11 @@
 
     const { data: cData } = await db.from('clients').select('*').eq('master_id', master.id).eq('telegram_id', currentUserId).maybeSingle();
     clientProfile = cData || null;
+        if (clientProfile && clientProfile.full_name) {
+      document.getElementById('guestName').value = clientProfile.full_name;
+      if (clientProfile.phone) document.getElementById('guestPhone').value = clientProfile.phone;
+    }
+
     const durHours = clientProfile ? Number(clientProfile.duration_hours || 2) : 2;
     document.getElementById('clientDurationBadge').textContent = durHours + ' ч';
 
@@ -874,8 +879,12 @@
       if (!snap || snap.includes('(продолж.)')) return false;
 
       if (clientProfile && s.client_id === clientProfile.id) return true;
-      if (clientFull && snap.includes(clientFull)) return true;
-            if (tgFirst && tgLast && snap.includes(tgFirst) && snap.includes(tgLast)) return true;
+            if (clientFull) {
+        const words = clientFull.split(/\s+/).filter(w => w.length >= 2);
+        if (words.length > 0 && words.every(w => snap.includes(w))) return true;
+      }
+      if (tgFirst && tgLast && snap.includes(tgFirst) && snap.includes(tgLast)) return true;
+
       if (tgFirst && tgFirst.length >= 3 && snap.split(/\s+/).includes(tgFirst)) return true;
 
       return false;
