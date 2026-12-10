@@ -326,8 +326,7 @@
           <div class="quote-box" id="builderSummaryBox" style="margin-top:10px;">
             Образ: Квадрат · Гель S · Нежный нюд · Однотон<br><b>Ориентировочно: 60 р.</b>
           </div>
-            Образ: Квадрат · Гель S · Нежный нюд · Однотон<br><b>Ориентировочно: 60 р.</b>
-          </div>
+            
           <button class="btn" onclick="applyBuilderToBooking()">Записаться с этим образом</button>
         </div>
       </div>
@@ -481,7 +480,8 @@
 </div>
 
 <script>
-  const SUPABASE_URL = 'https://supabase.co';
+  
+  const SUPABASE_URL = 'https://zswuygldjplpqlvquptk.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpzd3V5Z2xkanBscHFsdnF1cHRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDQyMTksImV4cCI6MjA5MTI4MDIxOX0.iB_cL_1x2F53f0o1jP3T4eP79v932E0R5kH3r6M8sB8';
   const GAS_SYNC_URL = 'https://google.com';
   const ADMIN_MASTER_ID = '583910421';
@@ -865,9 +865,7 @@
     for (let i = 1; i <= goal; i++) {
       html += `<div class="stamp-circle ${i <= visits ? 'done' : ''}">${i <= visits ? '✦' : i}</div>`;
     }
-    for (let i = 1; i <= goal; i++) {
-      html += `<div class="stamp-circle ${i <= visits ? 'done' : ''}">${i <= visits ? '✦' : i}</div>`;
-    }
+   
     document.getElementById('clientStampsGrid').innerHTML = html;
     document.getElementById('loyaltyProgressText').textContent = `Накоплено штампов: ${visits} из ${goal}`;
   }
@@ -1007,6 +1005,22 @@
 
   function joinWaitlist() { showToast('Вы добавлены в лист ожидания на ' + state.selectedDate); }
   function handleHeaderBrandClick() { switchTab('book'); }
+function setCatalogView(mode) {
+  document.getElementById('catalogList').classList.toggle('hidden', mode !== 'list');
+  document.getElementById('catalogMapWrap').classList.toggle('hidden', mode !== 'map');
+  document.getElementById('catModeListBtn').classList.toggle('btn-glass', mode !== 'list');
+  document.getElementById('catModeMapBtn').classList.toggle('btn-glass', mode !== 'map');
+}
+
+async function saveMasterLoyalty() {
+  const goal = parseInt(document.getElementById('setLoyaltyGoal').value, 10) || 5;
+  const reward = document.getElementById('setLoyaltyReward').value.trim() || 'Снятие или дизайн в подарок';
+  await db.from('masters').update({ loyalty_goal: goal, loyalty_reward: reward }).eq('telegram_id', state.masterId);
+  state.masterProfile.loyalty_goal = goal;
+  state.masterProfile.loyalty_reward = reward;
+  renderLoyaltyCard();
+  showToast('Настройки бонусов сохранены ✦');
+}
 
   initApp();
 </script>
