@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+ content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Printnail.by — Онлайн-запись</title>
     <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -450,6 +451,36 @@
       font-weight: 700;
       box-shadow: 0 0 14px var(--bg-glow);
     }
+    .week-strip-wrap { margin-bottom: 12px; }
+    .week-strip-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; padding: 0 2px; }
+    .week-strip { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; }
+    .week-strip::-webkit-scrollbar { display: none; }
+    .day-chip { flex: 0 0 calc((100% - 36px) / 7); min-width: 44px; scroll-snap-align: start; background: var(--glass); border: 1px solid var(--border); border-radius: 13px; padding: 8px 2px; text-align: center; cursor: pointer; position: relative; transition: all 0.18s ease; }
+    .day-chip.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); box-shadow: 0 4px 14px var(--bg-glow); }
+    .day-chip.dimmed { opacity: 0.45; }
+    .day-chip .dc-dow { font-size: 10px; text-transform: uppercase; opacity: 0.8; }
+    .day-chip .dc-num { font-size: 13px; font-weight: 700; margin: 2px 0; }
+    .day-chip .dc-sub { font-size: 9px; font-weight: 600; opacity: 0.85; }
+    .day-chip .my-dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+    .day-chip.active .my-dot { background: var(--accent-text); }
+    .slots-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .slot-box { background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: transform 0.15s ease; }
+    .slot-box:active { transform: scale(0.97); }
+    .slot-box.is-booked { border-color: rgba(212, 163, 135, 0.45); background: rgba(212, 163, 135, 0.12); }
+    .slot-box.is-personal { border-color: rgba(122, 162, 247, 0.45); background: rgba(122, 162, 247, 0.12); }
+    .slot-box.is-closed { opacity: 0.48; }
+    .sb-time { font-size: 15px; font-weight: 700; }
+    .sb-label { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 105px; }
+    .slot-box.is-booked .sb-label { color: var(--accent); font-weight: 600; }
+    .slot-box.is-personal .sb-label { color: #7aa2f7; font-weight: 600; }
+    .sb-icon { width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+    .progress-bar-bg { width: 100%; height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+    .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s ease; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); display: flex; align-items: flex-end; justify-content: center; z-index: 80; padding: 12px; }
+    .modal-sheet { width: 100%; max-width: 480px; background: #14171f; border: 1px solid var(--border-light); border-radius: 22px; padding: 18px; margin-bottom: env(safe-area-inset-bottom, 6px); }
+    .voice-fab { position: fixed; right: 18px; bottom: 82px; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--accent-text); border: none; font-size: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px var(--bg-glow); cursor: pointer; z-index: 25; }
+    .voice-fab.recording { background: var(--danger); color: #fff; animation: pulse 1.1s infinite; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
 
   </style>
 </head>
