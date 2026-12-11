@@ -505,7 +505,9 @@
 <div class="header">
   <div class="brand-wrap">
     <div class="brand" id="studioTitle">Printnail.by</div>
-    <div class="subtitle" id="studioSubtitle">Кабинет эстетики ногтей · Минск</div>
+<div class="subtitle" id="studioSubtitle">Минск</div>
+
+
   </div>
   <div class="role-pill hidden" id="catalogSwitchBtn" onclick="openCatalogScreen()">Каталог мастеров</div>
 
@@ -542,31 +544,23 @@
 <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ (ВКЛАДКИ) -->
 <div id="app-main">
     <!-- ВКЛАДКА 1: ОНЛАЙН-ЗАПИСЬ -->
+    <!-- ВКЛАДКА 1: ОНЛАЙН-ЗАПИСЬ -->
   <div id="tab-book">
     <div class="week-strip-wrap">
-      <div class="week-strip-head">
-        <span>Недельная лента · Пн–Вс</span>
-        <span id="weekMonthLabel">Декабрь</span>
-      </div>
       <div class="week-strip" id="weekStrip"></div>
     </div>
 
-    <div class="card" style="padding:13px 15px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <b style="font-size:15px;" id="selectedDayTitle">Дата</b>
-          <span class="badge" id="freeCountBadge">Свободно: 0</span>
-          <span class="badge" id="clientDurationBadge">2 ч</span>
-        </div>
-        <button class="btn btn-sm btn-glass hidden" id="toggleDayOffBtn" onclick="toggleSelectedDayOff()">Поставить выходной</button>
+    <div class="day-bar-clean">
+      <div class="day-bar-left">
+        <span class="day-bar-title" id="selectedDayTitle">11 декабря, пт</span>
+        <span class="day-bar-sub hidden" id="freeCountBadge">свободно 0</span>
+        <span class="day-bar-sub hidden" id="clientDurationBadge">· 2 ч</span>
       </div>
-      <div id="masterDayStatsWrap" class="hidden" style="margin-top:8px;">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
-          <span>Заполненность рабочего дня</span>
-          <span id="dayFillLabel">0 из 0 (0%)</span>
-        </div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" id="dayFillBar" style="width:0%;"></div></div>
-      </div>
+      <button class="day-off-pill hidden" id="toggleDayOffBtn" onclick="confirmDayOffModal()">Выходной</button>
+    </div>
+
+    <div id="masterDayStatsWrap" class="hidden" style="margin-bottom:10px;padding:0 2px;">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="dayFillBar" style="width:0%;"></div></div>
     </div>
 
     <div class="slots-grid-2" id="slotsGrid2"></div>
@@ -583,6 +577,7 @@
 
     <button class="voice-fab hidden" id="voiceFabBtn" onclick="startVoiceCommand()" title="Голосовой помощник">🎙️</button>
   </div>
+
 
   <!-- МОДАЛЬНОЕ ОКНО СЛОТА -->
   <div id="slotModal" class="modal-backdrop hidden" onclick="if(event.target.id==='slotModal') hideSlotModal()">
@@ -1097,7 +1092,7 @@
     document.getElementById('bottomNav').classList.remove('hidden');
 
     document.getElementById('studioTitle').textContent = master.studio_name || 'Кабинет';
-    document.getElementById('studioSubtitle').textContent = 'Кабинет эстетики ногтей · ' + (master.city || 'Минск');
+    document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
     applyTheme(master.theme_accent, master.theme_bg);
 
     const anyPublic = allMastersCache.some(m => m.is_public_marketplace);
@@ -1116,7 +1111,8 @@
     renderPriceAndAddress();
 
         applyTheme(master.theme_accent, master.theme_bg, master.btn_style, master.bg_mode, master.bg_photo_url);
-    document.getElementById('studioSubtitle').textContent = (master.studio_subtitle || 'Кабинет эстетики ногтей') + ' · ' + (master.city || 'Минск');
+   document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
+
 
     const tabTitle = master.client_tab_title || 'Для тебя';
     document.getElementById('navClientHub').textContent = tabTitle;
@@ -1196,25 +1192,23 @@
       return true;
     });
   }
-
-    let weekDaysList = [];
+  let weekDaysList = [];
+  let otherMastersBookings = [];
 
   function buildWeekDays() {
-    const dowNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-    const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    const dowShort = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    const monthGen = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
     const localNow = getMasterLocalNow();
-    const base = new Date(localNow.dateIso + 'T12:00:00');
+    const [sy, sm, sd] = localNow.dateIso.split('-').map(Number);
     weekDaysList = [];
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(base);
-      d.setDate(base.getDate() + i);
+    for (let i = 0; i < 35; i++) {
+      const d = new Date(Date.UTC(sy, sm - 1, sd + i));
       const iso = d.toISOString().slice(0, 10);
       weekDaysList.push({
         iso,
-        dow: dowNames[d.getDay()],
-        dayNum: d.getDate(),
-        monthNum: String(d.getMonth() + 1).padStart(2, '0'),
-        monthName: monthNames[d.getMonth()]
+        dow: dowShort[d.getUTCDay()],
+        dayNum: d.getUTCDate(),
+        monthGen: monthGen[d.getUTCMonth()]
       });
     }
     if (!selectedDate || !weekDaysList.some(x => x.iso === selectedDate)) {
@@ -1222,19 +1216,59 @@
     }
   }
 
-  function renderDates() {
+  function getNicheDotColor(masterObj) {
+    if (!masterObj) return '#7aa2f7';
+    const text = `${masterObj.studio_name || ''} ${masterObj.studio_subtitle || ''} ${masterObj.price_items || ''}`.toLowerCase();
+    if (text.includes('ресниц') || text.includes('бров') || text.includes('ламинир')) return '#b39ddb';
+    if (text.includes('депил') || text.includes('шугар') || text.includes('воск') || text.includes('лазер')) return '#72d6b6';
+    if (text.includes('волос') || text.includes('стриж') || text.includes('окраш') || text.includes('кератин')) return '#e5c07b';
+    if (text.includes('маникюр') || text.includes('педикюр') || text.includes('ногт') || text.includes('гель')) return '#e899a8';
+    return '#7aa2f7';
+  }
+
+  async function loadOtherMastersBookings() {
+    if (!masterRow) return;
+    const localNow = getMasterLocalNow();
+    const { data: myClientRows } = await db.from('clients').select('id, master_id').eq('telegram_id', currentUserId);
+    const otherIds = (myClientRows || []).filter(c => c.master_id !== masterRow.id).map(c => c.id);
+    if (otherIds.length === 0) { otherMastersBookings = []; return; }
+    const { data } = await db.from('slots').select('date_iso, master_id, status').in('client_id', otherIds).eq('status', 'booked').gte('date_iso', localNow.dateIso);
+    otherMastersBookings = data || [];
+  }
+
+  async function renderDates() {
     if (weekDaysList.length === 0) buildWeekDays();
     const isMaster = !document.getElementById('navAdmin').classList.contains('hidden');
     document.getElementById('voiceFabBtn').classList.toggle('hidden', !isMaster);
     document.getElementById('toggleDayOffBtn').classList.toggle('hidden', !isMaster);
     document.getElementById('masterDayStatsWrap').classList.toggle('hidden', !isMaster);
+    document.getElementById('freeCountBadge').classList.toggle('hidden', !isMaster);
+    document.getElementById('clientDurationBadge').classList.toggle('hidden', isMaster);
+
+    if (!isMaster && otherMastersBookings.length === 0) await loadOtherMastersBookings();
 
     const validFree = getFilteredFreeSlots();
+    const tgFirst = String(tgUser.first_name || '').trim().toLowerCase();
     const strip = document.getElementById('weekStrip');
+
     strip.innerHTML = weekDaysList.map(d => {
       const freeCnt = validFree.filter(s => s.date_iso === d.iso).length;
+      const hasCurrentCabinet = !isMaster && allSlots.some(s =>
+        s.date_iso === d.iso && s.status === 'booked' &&
+        ((clientProfile && s.client_id === clientProfile.id) || (tgFirst.length >= 3 && String(s.client_name_snapshot || '').toLowerCase().includes(tgFirst)))
+      );
+      const otherDayBookings = !isMaster ? otherMastersBookings.filter(b => b.date_iso === d.iso) : [];
+      const otherDotsHtml = otherDayBookings.map(b => {
+        const mObj = allMastersCache.find(m => m.id === b.master_id);
+        return `<span class="dot-other" style="background:${getNicheDotColor(mObj)};"></span>`;
+      }).join('');
+
       const isActive = d.iso === selectedDate;
       return `<div class="day-chip ${isActive ? 'active' : ''} ${freeCnt === 0 && !isMaster ? 'dimmed' : ''}" onclick="selectDate('${d.iso}')">
+        <div class="dots-row">
+          ${hasCurrentCabinet ? '<span class="dot-cur"></span>' : ''}
+          ${otherDotsHtml}
+        </div>
         <div class="dc-dow">${d.dow}</div>
         <div class="dc-num">${d.dayNum}</div>
         <div class="dc-sub">${freeCnt > 0 ? freeCnt + ' ок.' : '—'}</div>
@@ -1251,36 +1285,128 @@
 
   function renderSelectedDayGrid(isMaster, validFree) {
     const dayObj = weekDaysList.find(d => d.iso === selectedDate) || weekDaysList[0];
-    document.getElementById('weekMonthLabel').textContent = dayObj.monthName;
-    document.getElementById('selectedDayTitle').textContent = `${dayObj.dow}, ${dayObj.dayNum}.${dayObj.monthNum}`;
+    document.getElementById('selectedDayTitle').textContent = `${dayObj.dayNum} ${dayObj.monthGen}, ${dayObj.dow}`;
 
-    const dayAll = allSlots.filter(s => s.date_iso === selectedDate && !String(s.client_name_snapshot || '').includes('(продолж.)'));
-    const dayFree = validFree.filter(s => s.date_iso === selectedDate);
+    const dayAll = allSlots
+      .filter(s => s.date_iso === selectedDate && !String(s.client_name_snapshot || '').includes('(продолж.)'))
+      .sort((a, b) => a.time_str.localeCompare(b.time_str));
+    const dayFree = validFree.filter(s => s.date_iso === selectedDate).sort((a, b) => a.time_str.localeCompare(b.time_str));
     const dayBooked = dayAll.filter(s => s.status === 'booked');
+    const dayClosed = dayAll.filter(s => s.status === 'closed');
 
-    document.getElementById('freeCountBadge').textContent = `Свободно: ${dayFree.length}`;
+    document.getElementById('freeCountBadge').textContent = `свободно ${dayFree.length}`;
     if (isMaster) {
       const total = dayFree.length + dayBooked.length;
       const pct = total > 0 ? Math.round((dayBooked.length / total) * 100) : 0;
-      document.getElementById('dayFillLabel').textContent = `${dayBooked.length} из ${total} (${pct}%)`;
       document.getElementById('dayFillBar').style.width = pct + '%';
+
+      const dayOffBtn = document.getElementById('toggleDayOffBtn');
+      if (dayFree.length === 0 && dayClosed.length > 0) {
+        dayOffBtn.textContent = 'Рабочий';
+        dayOffBtn.classList.add('is-off');
+        dayOffBtn.onclick = confirmRestoreDayModal;
+      } else {
+        dayOffBtn.textContent = 'Выходной';
+        dayOffBtn.classList.remove('is-off');
+        dayOffBtn.onclick = confirmDayOffModal;
+      }
     }
 
     const visible = isMaster ? dayAll : dayFree;
     document.getElementById('waitlistBox').classList.toggle('hidden', isMaster || visible.length > 0);
-    document.getElementById('slotsGrid2').innerHTML = visible.map(s => {
-      let cls = '', label = 'Свободно', icon = '+';
-      if (s.status === 'booked') { cls = 'is-booked'; label = s.client_name_snapshot || 'Клиент'; icon = '💅'; }
-      else if (s.status === 'personal') { cls = 'is-personal'; label = s.notes || 'Личное'; icon = '🔒'; }
-      else if (s.status === 'closed') { cls = 'is-closed'; label = 'Закрыто'; icon = '—'; }
+
+    let gridHtml = visible.map(s => {
+      let cls = '', label = 'Свободно', subItalic = '', icon = '+';
+      if (s.status === 'booked') {
+        cls = 'is-booked';
+        label = s.client_name_snapshot || 'Клиент';
+        const dur = s.duration_slots > 1 ? `${s.duration_slots * 2} ч` : '2 ч';
+        subItalic = [s.notes, dur].filter(Boolean).join(' · ');
+        icon = '💅';
+      } else if (s.status === 'personal') {
+        cls = 'is-personal';
+        label = s.notes || 'Личное';
+        icon = '🔒';
+      } else if (s.status === 'closed') {
+        cls = 'is-closed';
+        label = 'Закрыто';
+        icon = '—';
+      }
       return `<div class="slot-box ${cls}" onclick="openSlotModal('${s.id}', ${isMaster})">
-        <div>
+        <div style="min-width:0;">
           <div class="sb-time">${s.time_str}</div>
           <div class="sb-label">${label}</div>
+          ${isMaster && subItalic ? `<div class="sb-note-italic">${subItalic}</div>` : ''}
         </div>
         <div class="sb-icon">${icon}</div>
       </div>`;
     }).join('');
+
+    if (isMaster) {
+      gridHtml += `<div class="add-slot-circle-wrap"><div class="add-slot-circle" onclick="openQuickAddModal()" title="Добавить окошко">+</div></div>`;
+    }
+    document.getElementById('slotsGrid2').innerHTML = gridHtml;
+  }
+
+  function confirmDayOffModal() {
+    const dayObj = weekDaysList.find(d => d.iso === selectedDate) || weekDaysList[0];
+    document.getElementById('modalTitle').textContent = `${dayObj.dayNum} ${dayObj.monthGen}`;
+    document.getElementById('modalBody').innerHTML = `
+      <div class="quote-box">Сделать этот день выходным? Все свободные окошки будут временно закрыты для записи.</div>
+      <button class="btn" onclick="toggleSelectedDayOff(); hideSlotModal();">Да, сделать выходным</button>
+      <button class="btn btn-glass" onclick="hideSlotModal()">Отмена</button>
+    `;
+    document.getElementById('slotModal').classList.remove('hidden');
+  }
+
+  function confirmRestoreDayModal() {
+    const dayObj = weekDaysList.find(d => d.iso === selectedDate) || weekDaysList[0];
+    document.getElementById('modalTitle').textContent = `${dayObj.dayNum} ${dayObj.monthGen}`;
+    document.getElementById('modalBody').innerHTML = `
+      <div class="quote-box">Вернуть этот день в рабочий график и снова открыть закрытые окошки?</div>
+      <button class="btn" onclick="restoreSelectedDayOff(); hideSlotModal();">Да, сделать рабочим</button>
+      <button class="btn btn-glass" onclick="hideSlotModal()">Отмена</button>
+    `;
+    document.getElementById('slotModal').classList.remove('hidden');
+  }
+
+  function openQuickAddModal() {
+    const dayObj = weekDaysList.find(d => d.iso === selectedDate) || weekDaysList[0];
+    document.getElementById('modalTitle').textContent = `Добавить · ${dayObj.dayNum} ${dayObj.monthGen}`;
+    document.getElementById('modalBody').innerHTML = `
+      <input type="time" id="qSlotTime" value="18:00" />
+      <select id="qSlotType">
+        <option value="free">Свободное окошко для записи</option>
+        <option value="personal">Личное дело (зал, стрижка, отдых)</option>
+      </select>
+      <input type="text" id="qSlotNote" placeholder="Название личного дела или заметка" />
+      <button class="btn" onclick="submitQuickAddSlot()">Добавить в сетку</button>
+    `;
+    document.getElementById('slotModal').classList.remove('hidden');
+  }
+
+  async function submitQuickAddSlot() {
+    const timeStr = document.getElementById('qSlotTime').value;
+    const status = document.getElementById('qSlotType').value;
+    const notes = document.getElementById('qSlotNote').value.trim();
+    if (!timeStr) { showToast('Укажите время'); return; }
+    await db.from('slots').upsert([{
+      master_id: masterRow.id, date_iso: selectedDate, time_str: timeStr, status: status, notes: notes
+    }], { onConflict: 'master_id,date_iso,time_str' });
+    if (status === 'free') {
+      await syncWithGoogleSheet({ action: 'OPEN_SLOTS', dateIso: selectedDate, times: [timeStr] });
+    }
+    hideSlotModal();
+    showToast(status === 'personal' ? 'Личное дело добавлено 🔒' : 'Окошко добавлено по порядку ✦');
+    await loadSlots();
+  }
+
+  async function restoreSelectedDayOff() {
+    const closedToday = allSlots.filter(s => s.date_iso === selectedDate && s.status === 'closed');
+    if (closedToday.length === 0) return;
+    await db.from('slots').update({ status: 'free' }).in('id', closedToday.map(s => s.id));
+    showToast('День снова рабочий ✦');
+    await loadSlots();
   }
 
   function openSlotModal(slotId, isMaster) {
@@ -1309,16 +1435,39 @@
         <button class="btn btn-glass" onclick="manualActionSlot('${slot.id}', 'personal')">Отметить как личное дело 🔒</button>
         <button class="btn btn-danger" onclick="deleteSingleSlot('${slot.id}')">Удалить окошко</button>
       `;
-    } else {
+    } else if (slot.status === 'closed') {
       body.innerHTML = `
-        <div class="quote-box"><b>${slot.client_name_snapshot || slot.notes || 'Занято'}</b><br>${slot.notes || ''}</div>
+        <div class="quote-box">Окошко закрыто (выходной)</div>
+        <button class="btn" onclick="restoreSingleSlot('${slot.id}')">Открыть окошко снова</button>
+        <button class="btn btn-danger" onclick="deleteSingleSlot('${slot.id}')">Удалить окошко</button>
+      `;
+    } else {
+      const durText = slot.duration_slots > 1 ? ` · ${slot.duration_slots * 2} ч` : '';
+      body.innerHTML = `
+        <div class="quote-box">
+          <b>${slot.client_name_snapshot || slot.notes || 'Занято'}</b>${durText}<br>
+          <span style="color:var(--muted);">${slot.notes || 'Без дополнительных пожеланий'}</span>
+        </div>
         <button class="btn btn-danger" onclick="cancelBooking('${slot.id}'); hideSlotModal();">Освободить окошко</button>
       `;
     }
     document.getElementById('slotModal').classList.remove('hidden');
   }
 
+  async function restoreSingleSlot(slotId) {
+    await db.from('slots').update({ status: 'free' }).eq('id', slotId);
+    hideSlotModal();
+    showToast('Окошко открыто ✦');
+    await loadSlots();
+  }
+
   function hideSlotModal() { document.getElementById('slotModal').classList.add('hidden'); }
+
+
+
+
+
+  
 
   async function submitBookingFromModal() {
     document.getElementById('guestName').value = document.getElementById('mGuestName').value;
@@ -1580,7 +1729,8 @@
     document.getElementById('googleSyncToggle').checked = Boolean(masterRow.google_sync);
     document.getElementById('promoToggle').checked = Boolean(masterRow.is_promoted);
     document.getElementById('marketplaceToggle').checked = Boolean(masterRow.is_public_marketplace);
-        document.getElementById('cfgStudioSub').value = masterRow.studio_subtitle || 'Кабинет эстетики ногтей';
+      document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
+
     document.getElementById('cfgBgPhotoUrl').value = masterRow.bg_photo_url || '';
     document.getElementById('cfgClientTabTitle').value = masterRow.client_tab_title || 'Для тебя';
     document.getElementById('cfgEnableBuilder').checked = masterRow.enable_builder !== false;
@@ -1614,7 +1764,8 @@
       masterRow = data;
       renderPriceAndAddress();
       document.getElementById('studioTitle').textContent = masterRow.studio_name;
-      document.getElementById('studioSubtitle').textContent = 'Кабинет эстетики ногтей · ' + (masterRow.city || 'Минск');
+      document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
+
       showToast('Настройки и прайс сохранены ✦');
     }
   }
@@ -1792,7 +1943,9 @@
 
   async function saveThemeSettings() {
     const studioName = document.getElementById('cfgStudioName').value.trim() || masterRow.studio_name;
-    const studioSub = document.getElementById('cfgStudioSub').value.trim() || 'Кабинет эстетики ногтей';
+       document.getElementById('studioSubtitle').textContent = [studioSub, masterRow.city || 'Минск'].filter(Boolean).join(' · ');
+
+
     const photoUrl = document.getElementById('cfgBgPhotoUrl').value.trim();
 
     const { data } = await db.from('masters').update({
