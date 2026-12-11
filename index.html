@@ -624,7 +624,11 @@
     <div id="clientSub-builder" class="hidden">
       <div class="back-bar" onclick="backToClientHub()">← Назад</div>
       <div class="card">
-        <div class="card-title">Собери свой маникюр ✦</div>
+               <div class="card-title">
+          <span>Собери свой маникюр ✦</span>
+          <button class="btn btn-sm" onclick="spinRandomNailCards()">Мне повезёт 🎲</button>
+        </div>
+
         <p class="card-desc">1. Форма ногтей:</p>
         <div class="grid-times" id="bldFormList">
           <div class="pill active" onclick="pickBuilderOpt('form', 'Квадрат', this)">Квадрат</div>
@@ -1374,7 +1378,7 @@
   }
 
 
-    async function renderMyBookings() {
+      async function renderMyBookings() {
     const tgFirst = String(tgUser.first_name || '').trim().toLowerCase();
     const tgLast = String(tgUser.last_name || '').trim().toLowerCase();
     const clientFull = clientProfile ? String(clientProfile.full_name || '').trim().toLowerCase() : '';
@@ -1383,33 +1387,69 @@
       if (s.status !== 'booked') return false;
       const snap = String(s.client_name_snapshot || '').trim().toLowerCase();
       if (!snap || snap.includes('(продолж.)')) return false;
-
       if (clientProfile && s.client_id === clientProfile.id) return true;
-            if (clientFull) {
+      if (clientFull) {
         const words = clientFull.split(/\s+/).filter(w => w.length >= 2);
         if (words.length > 0 && words.every(w => snap.includes(w))) return true;
       }
       if (tgFirst && tgLast && snap.includes(tgFirst) && snap.includes(tgLast)) return true;
-
       if (tgFirst && tgFirst.length >= 3 && snap.split(/\s+/).includes(tgFirst)) return true;
-
       return false;
     });
 
+    const isMaster = !document.getElementById('navAdmin').classList.contains('hidden');
+    const inlineCard = document.getElementById('clientInlineBookingsCard');
+    const inlineList = document.getElementById('clientInlineBookingsList');
     const box = document.getElementById('myBookingsList');
+
     if (mySlots.length === 0) {
       box.innerHTML = 'У вас пока нет активных записей 🤍';
+      if (inlineCard) inlineCard.classList.add('hidden');
       return;
     }
-    box.innerHTML = mySlots.map(s => {
+
+    const html = mySlots.map(s => {
       const [y, m, d] = s.date_iso.split('-');
       return `<div class="row">
         <div><b>${d}.${m}.${y} в ${s.time_str}</b><br><span style="color:var(--muted);">${s.client_name_snapshot.replace('⏳', '').trim()}</span></div>
-        <button class="btn btn-danger btn-sm" onclick="cancelBooking('${s.id}')">Отменить</button>
+        <button class="btn btn-glass btn-sm" style="color:var(--danger);border-color:rgba(224,108,117,0.3);" onclick="requestClientCancel('${s.id}')">Отменить</button>
       </div>`;
     }).join('');
+
+    box.innerHTML = html;
+    if (inlineList && inlineCard) {
+      inlineList.innerHTML = html;
+      inlineCard.classList.toggle('hidden', isMaster);
+    }
   }
 
+  function requestClientCancel(slotId) {
+    const slot = allSlots.find(s => s.id === slotId);
+    if (!slot) return;
+    const [y, m, d] = slot.date_iso.split('-');
+    const tz = (masterRow && masterRow.timezone) || 'Europe/Minsk';
+    const nowLocal = new Date(new Date().toLocaleString('en-US', { timeZone: tz }));
+    const visitLocal = new Date(`${slot.date_iso}T${slot.time_str}:00`);
+    const hoursLeft = (visitLocal - nowLocal) / (1000 * 60 * 60);
+
+    document.getElementById('modalTitle').textContent = `Визит ${d}.${m}.${y} в ${slot.time_str}`;
+    const body = document.getElementById('modalBody');
+
+    if (hoursLeft >= 24) {
+      body.innerHTML = `
+        <div class="quote-box">Вы уверены, что хотите отменить запись? Окошко сразу станет доступным для других клиентов.</div>
+        <button class="btn btn-danger" onclick="cancelBooking('${slot.id}'); hideSlotModal();">Подтвердить отмену</button>
+        <button class="btn btn-glass" onclick="hideSlotModal()">Оставить запись</button>
+      `;
+    } else {
+      body.innerHTML = `
+        <div class="quote-box" style="border-color:var(--danger);">До визита осталось <b>менее 24 часов</b>. Самостоятельная отмена в приложении закрыта — пожалуйста, напишите мастеру лично, чтобы предупредить об изменениях 🤍</div>
+        <button class="btn" onclick="hideSlotModal(); contactMasterDirect();">Написать мастеру в Telegram</button>
+        <button class="btn btn-glass" onclick="hideSlotModal()">Закрыть</button>
+      `;
+    }
+    document.getElementById('slotModal').classList.remove('hidden');
+  }
 
   async function cancelBooking(slotId) {
     const idx = allSlots.findIndex(s => s.id === slotId);
@@ -1427,10 +1467,10 @@
         clientName: target.client_name_snapshot || ''
       });
     }
-
     showToast('Запись отменена, окошко свободно');
     await loadSlots();
   }
+
 
   function openYandexRoute() {
         const url = (masterRow && masterRow.map_url) || ('https://' + 'yandex.' + 'by/maps/?rtext=~53.861506,27.435808&rtt=auto');
@@ -1873,6 +1913,56 @@
     document.getElementById('clientStampsGrid').innerHTML = html;
     const left = goal - visits;
     document.getElementById('loyaltyProgressText').innerHTML = `Накоплено штампиков: <b>${visits} из ${goal}</b> · До подарка осталось визитов: <b>${left}</b>`;
+  }
+  async function toggleSelectedDayOff() {
+    if (!selectedDate || !masterRow) return;
+    const freeToday = allSlots.filter(s => s.date_iso === selectedDate && s.status === 'free');
+    if (freeToday.length === 0) {
+      showToast('На этот день свободных окошек уже нет');
+      return;
+    }
+    const ids = freeToday.map(s => s.id);
+    await db.from('slots').update({ status: 'closed' }).in('id', ids);
+    showToast('День закрыт как выходной 🤍');
+    await loadSlots();
+  }
+
+  function spinRandomNailCards() {
+    ['bldFormList', 'bldLenList', 'bldColorList', 'bldDesignList'].forEach(listId => {
+      const box = document.getElementById(listId);
+      if (!box) return;
+      const pills = box.querySelectorAll('.pill');
+      if (pills.length > 0) pills[Math.floor(Math.random() * pills.length)].click();
+    });
+    showToast('Выпал новый образ ✨');
+  }
+
+  function startVoiceCommand() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { showToast('Голосовой ввод не поддерживается в этом окне'); return; }
+    const rec = new SR();
+    rec.lang = 'ru-RU';
+    const btn = document.getElementById('voiceFabBtn');
+    btn.classList.add('recording');
+    rec.onresult = async (ev) => {
+      const text = ev.results[0][0].transcript.toLowerCase();
+      showToast('Распознано: ' + text);
+      const timeMatch = text.match(/(\d{1,2})[:\s](\d{2})/) || text.match(/в\s(\d{1,2})/);
+      if (timeMatch && selectedDate && masterRow) {
+        const hh = timeMatch[1].padStart(2, '0');
+        const mm = timeMatch[2] || '00';
+        const timeStr = `${hh}:${mm}`;
+        const isPersonal = text.includes('личн') || text.includes('зал') || text.includes('стриж') || text.includes('отдых');
+        const status = isPersonal ? 'personal' : 'free';
+        await db.from('slots').upsert([{ master_id: masterRow.id, date_iso: selectedDate, time_str: timeStr, status: status, notes: isPersonal ? text : '' }], { onConflict: 'master_id,date_iso,time_str' });
+        if (!isPersonal) {
+          await syncWithGoogleSheet({ action: 'OPEN_SLOTS', dateIso: selectedDate, times: [timeStr] });
+        }
+        await loadSlots();
+      }
+    };
+    rec.onend = () => btn.classList.remove('recording');
+    rec.start();
   }
 
 
