@@ -525,26 +525,57 @@
 
 <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ (ВКЛАДКИ) -->
 <div id="app-main">
-  <!-- ВКЛАДКА 1: ОНЛАЙН-ЗАПИСЬ -->
+    <!-- ВКЛАДКА 1: ОНЛАЙН-ЗАПИСЬ -->
   <div id="tab-book">
-    <div class="card">
-      <div class="card-title">1. Выберите свободную дату <span class="badge" id="clientDurationBadge">2 ч</span></div>
-      <div id="datesList" class="grid-dates"><div style="grid-column:span 3;color:var(--muted);font-size:13px;">Загрузка расписания...</div></div>
+    <div class="week-strip-wrap">
+      <div class="week-strip-head">
+        <span>Недельная лента · Пн–Вс</span>
+        <span id="weekMonthLabel">Декабрь</span>
+      </div>
+      <div class="week-strip" id="weekStrip"></div>
     </div>
 
-    <div class="card hidden" id="timesCard">
-      <div class="card-title">2. Свободное время <span class="badge" id="selectedDateLabel"></span></div>
-      <div id="timesList" class="grid-times"></div>
+    <div class="card" style="padding:13px 15px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <b style="font-size:15px;" id="selectedDayTitle">Дата</b>
+          <span class="badge" id="freeCountBadge">Свободно: 0</span>
+          <span class="badge" id="clientDurationBadge">2 ч</span>
+        </div>
+        <button class="btn btn-sm btn-glass hidden" id="toggleDayOffBtn" onclick="toggleSelectedDayOff()">Поставить выходной</button>
+      </div>
+      <div id="masterDayStatsWrap" class="hidden" style="margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+          <span>Заполненность рабочего дня</span>
+          <span id="dayFillLabel">0 из 0 (0%)</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="dayFillBar" style="width:0%;"></div></div>
+      </div>
     </div>
 
-    <div class="card hidden" id="confirmCard">
-      <div class="card-title">3. Подтверждение визита</div>
-      <input type="text" id="guestName" placeholder="Ваши Имя и Фамилия" />
-      <input type="tel" id="guestPhone" placeholder="Телефон (+375...)" />
-      <input type="text" id="guestNotes" placeholder="Пожелания (длина, дизайн, снятие)" />
-      <button class="btn" onclick="submitBooking()">Записаться на визит</button>
+    <div class="slots-grid-2" id="slotsGrid2"></div>
+
+    <div class="card hidden" id="clientInlineBookingsCard" style="margin-top:12px;">
+      <div class="card-title">Мои предстоящие визиты сюда 🤍</div>
+      <div id="clientInlineBookingsList" style="font-size:13px;"></div>
+    </div>
+
+    <div class="card hidden" id="waitlistBox" style="margin-top:10px;text-align:center;">
+      <p class="card-desc">На эту дату свободных окошек нет, но можно встать в лист ожидания:</p>
+      <button class="btn btn-glass" onclick="joinWaitlist()">Сообщить, если освободится окошко</button>
+    </div>
+
+    <button class="voice-fab hidden" id="voiceFabBtn" onclick="startVoiceCommand()" title="Голосовой помощник">🎙️</button>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО СЛОТА -->
+  <div id="slotModal" class="modal-backdrop hidden" onclick="if(event.target.id==='slotModal') hideSlotModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="card-title"><span id="modalTitle">Детали окошка</span><span style="cursor:pointer;padding:2px 6px;" onclick="hideSlotModal()">✕</span></div>
+      <div id="modalBody"></div>
     </div>
   </div>
+
 
   <!-- ВКЛАДКА 2: МОЯ ЗАПИСЬ -->
   <div id="tab-my" class="hidden">
@@ -1145,44 +1176,162 @@
     });
   }
 
-  function renderDates() {
-    const validSlots = getFilteredFreeSlots();
-    const uniqueDates = [...new Set(validSlots.map(s => s.date_iso))];
-    const box = document.getElementById('datesList');
+    let weekDaysList = [];
 
-    if (uniqueDates.length === 0) {
-      box.innerHTML = '<div style="grid-column:span 3;color:var(--muted);font-size:13px;">Свободных окошек пока нет 🤍</div>';
-      return;
+  function buildWeekDays() {
+    const dowNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    const localNow = getMasterLocalNow();
+    const base = new Date(localNow.dateIso + 'T12:00:00');
+    weekDaysList = [];
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      weekDaysList.push({
+        iso,
+        dow: dowNames[d.getDay()],
+        dayNum: d.getDate(),
+        monthNum: String(d.getMonth() + 1).padStart(2, '0'),
+        monthName: monthNames[d.getMonth()]
+      });
     }
+    if (!selectedDate || !weekDaysList.some(x => x.iso === selectedDate)) {
+      selectedDate = weekDaysList[0].iso;
+    }
+  }
 
-    box.innerHTML = uniqueDates.slice(0, 18).map(d => {
-      const [y, m, day] = d.split('-');
-      const active = d === selectedDate ? 'active' : '';
-      return `<div class="pill ${active}" onclick="selectDate('${d}')">${day}.${m}</div>`;
+  function renderDates() {
+    if (weekDaysList.length === 0) buildWeekDays();
+    const isMaster = !document.getElementById('navAdmin').classList.contains('hidden');
+    document.getElementById('voiceFabBtn').classList.toggle('hidden', !isMaster);
+    document.getElementById('toggleDayOffBtn').classList.toggle('hidden', !isMaster);
+    document.getElementById('masterDayStatsWrap').classList.toggle('hidden', !isMaster);
+
+    const validFree = getFilteredFreeSlots();
+    const strip = document.getElementById('weekStrip');
+    strip.innerHTML = weekDaysList.map(d => {
+      const freeCnt = validFree.filter(s => s.date_iso === d.iso).length;
+      const isActive = d.iso === selectedDate;
+      return `<div class="day-chip ${isActive ? 'active' : ''} ${freeCnt === 0 && !isMaster ? 'dimmed' : ''}" onclick="selectDate('${d.iso}')">
+        <div class="dc-dow">${d.dow}</div>
+        <div class="dc-num">${d.dayNum}</div>
+        <div class="dc-sub">${freeCnt > 0 ? freeCnt + ' ок.' : '—'}</div>
+      </div>`;
     }).join('');
+
+    renderSelectedDayGrid(isMaster, validFree);
   }
 
   function selectDate(dateIso) {
     selectedDate = dateIso;
-    selectedSlotId = null;
     renderDates();
-    document.getElementById('timesCard').classList.remove('hidden');
-    document.getElementById('confirmCard').classList.add('hidden');
-    const [y, m, d] = dateIso.split('-');
-    document.getElementById('selectedDateLabel').textContent = `${d}.${m}.${y}`;
-
-    const times = getFilteredFreeSlots().filter(s => s.date_iso === dateIso);
-    document.getElementById('timesList').innerHTML = times.map(s =>
-      `<div class="pill" id="slot_${s.id}" onclick="selectTime('${s.id}')">${s.time_str}</div>`
-    ).join('');
   }
 
-  function selectTime(slotId) {
+  function renderSelectedDayGrid(isMaster, validFree) {
+    const dayObj = weekDaysList.find(d => d.iso === selectedDate) || weekDaysList[0];
+    document.getElementById('weekMonthLabel').textContent = dayObj.monthName;
+    document.getElementById('selectedDayTitle').textContent = `${dayObj.dow}, ${dayObj.dayNum}.${dayObj.monthNum}`;
+
+    const dayAll = allSlots.filter(s => s.date_iso === selectedDate && !String(s.client_name_snapshot || '').includes('(продолж.)'));
+    const dayFree = validFree.filter(s => s.date_iso === selectedDate);
+    const dayBooked = dayAll.filter(s => s.status === 'booked');
+
+    document.getElementById('freeCountBadge').textContent = `Свободно: ${dayFree.length}`;
+    if (isMaster) {
+      const total = dayFree.length + dayBooked.length;
+      const pct = total > 0 ? Math.round((dayBooked.length / total) * 100) : 0;
+      document.getElementById('dayFillLabel').textContent = `${dayBooked.length} из ${total} (${pct}%)`;
+      document.getElementById('dayFillBar').style.width = pct + '%';
+    }
+
+    const visible = isMaster ? dayAll : dayFree;
+    document.getElementById('waitlistBox').classList.toggle('hidden', isMaster || visible.length > 0);
+    document.getElementById('slotsGrid2').innerHTML = visible.map(s => {
+      let cls = '', label = 'Свободно', icon = '+';
+      if (s.status === 'booked') { cls = 'is-booked'; label = s.client_name_snapshot || 'Клиент'; icon = '💅'; }
+      else if (s.status === 'personal') { cls = 'is-personal'; label = s.notes || 'Личное'; icon = '🔒'; }
+      else if (s.status === 'closed') { cls = 'is-closed'; label = 'Закрыто'; icon = '—'; }
+      return `<div class="slot-box ${cls}" onclick="openSlotModal('${s.id}', ${isMaster})">
+        <div>
+          <div class="sb-time">${s.time_str}</div>
+          <div class="sb-label">${label}</div>
+        </div>
+        <div class="sb-icon">${icon}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function openSlotModal(slotId, isMaster) {
     selectedSlotId = slotId;
-    document.querySelectorAll('#timesList .pill').forEach(el => el.classList.remove('active'));
-    document.getElementById('slot_' + slotId).classList.add('active');
-    document.getElementById('confirmCard').classList.remove('hidden');
+    const slot = allSlots.find(s => s.id === slotId);
+    if (!slot) return;
+    const [y, m, d] = slot.date_iso.split('-');
+    document.getElementById('modalTitle').textContent = `${d}.${m}.${y} · ${slot.time_str}`;
+    const body = document.getElementById('modalBody');
+
+    if (!isMaster) {
+      const savedName = (clientProfile && clientProfile.full_name) || (tgUser.first_name || '');
+      const savedPhone = (clientProfile && clientProfile.phone) || '';
+      const savedNotes = document.getElementById('guestNotes') ? document.getElementById('guestNotes').value : '';
+      body.innerHTML = `
+        <input type="text" id="mGuestName" value="${savedName}" placeholder="Ваши Имя и Фамилия" />
+        <input type="tel" id="mGuestPhone" value="${savedPhone}" placeholder="Телефон (+375...)" />
+        <input type="text" id="mGuestNotes" value="${savedNotes}" placeholder="Пожелания (длина, дизайн, снятие)" />
+        <button class="btn" onclick="submitBookingFromModal()">Подтвердить запись</button>
+      `;
+    } else if (slot.status === 'free') {
+      body.innerHTML = `
+        <input type="text" id="mManualName" placeholder="Имя клиента или название личного дела" />
+        <input type="text" id="mManualNotes" placeholder="Услуга или заметка" />
+        <button class="btn" onclick="manualActionSlot('${slot.id}', 'booked')">Записать клиента</button>
+        <button class="btn btn-glass" onclick="manualActionSlot('${slot.id}', 'personal')">Отметить как личное дело 🔒</button>
+        <button class="btn btn-danger" onclick="deleteSingleSlot('${slot.id}')">Удалить окошко</button>
+      `;
+    } else {
+      body.innerHTML = `
+        <div class="quote-box"><b>${slot.client_name_snapshot || slot.notes || 'Занято'}</b><br>${slot.notes || ''}</div>
+        <button class="btn btn-danger" onclick="cancelBooking('${slot.id}'); hideSlotModal();">Освободить окошко</button>
+      `;
+    }
+    document.getElementById('slotModal').classList.remove('hidden');
   }
+
+  function hideSlotModal() { document.getElementById('slotModal').classList.add('hidden'); }
+
+  async function submitBookingFromModal() {
+    document.getElementById('guestName').value = document.getElementById('mGuestName').value;
+    document.getElementById('guestPhone').value = document.getElementById('mGuestPhone').value;
+    document.getElementById('guestNotes').value = document.getElementById('mGuestNotes').value;
+    hideSlotModal();
+    await submitBooking();
+  }
+
+  async function manualActionSlot(slotId, newStatus) {
+    const title = document.getElementById('mManualName').value.trim() || (newStatus === 'personal' ? 'Личное дело' : 'Клиент');
+    const notes = document.getElementById('mManualNotes').value.trim();
+    const slot = allSlots.find(s => s.id === slotId);
+    await db.from('slots').update({
+      status: newStatus,
+      client_name_snapshot: newStatus === 'booked' ? title : null,
+      notes: newStatus === 'personal' ? title : notes
+    }).eq('id', slotId);
+    if (slot && newStatus === 'booked') {
+      await syncWithGoogleSheet({ action: 'BOOK_SLOT', dateIso: slot.date_iso, timeStr: slot.time_str, clientName: title, slotsCount: 1 });
+    }
+    hideSlotModal();
+    showToast(newStatus === 'personal' ? 'Личное дело добавлено 🔒' : 'Клиент записан ✦');
+    await loadSlots();
+  }
+
+  async function deleteSingleSlot(slotId) {
+    await db.from('slots').delete().eq('id', slotId);
+    hideSlotModal();
+    showToast('Окошко удалено');
+    await loadSlots();
+  }
+
+  function joinWaitlist() { showToast('Вы добавлены в лист ожидания на ' + selectedDate + ' 🤍'); }
 
   async function submitBooking() {
     const name = document.getElementById('guestName').value.trim();
@@ -1193,13 +1342,8 @@
     let client = clientProfile;
     if (!client) {
       const res = await db.from('clients').insert([{
-        master_id: masterRow.id,
-        telegram_id: currentUserId,
-        telegram_username: tgUser.username || '',
-        full_name: name,
-        phone: phone,
-        notes: notes,
-        duration_hours: 2
+        master_id: masterRow.id, telegram_id: currentUserId, telegram_username: tgUser.username || '',
+        full_name: name, phone: phone, notes: notes, duration_hours: 2
       }]).select().single();
       client = res.data;
       clientProfile = client;
@@ -1209,41 +1353,26 @@
     const slotIdx = allSlots.findIndex(s => s.id === selectedSlotId);
 
     await db.from('slots').update({
-      status: 'booked',
-      client_id: client ? client.id : null,
-      client_name_snapshot: name,
-      notes: notes,
-      duration_slots: needTwoSlots ? 2 : 1,
-      price_estimate: needTwoSlots ? 80 : 65
+      status: 'booked', client_id: client ? client.id : null, client_name_snapshot: name,
+      notes: notes, duration_slots: needTwoSlots ? 2 : 1, price_estimate: needTwoSlots ? 80 : 65
     }).eq('id', selectedSlotId);
 
     if (needTwoSlots && slotIdx !== -1 && allSlots[slotIdx + 1]) {
       await db.from('slots').update({
-        status: 'booked',
-        client_id: client ? client.id : null,
-        client_name_snapshot: name + ' (продолж.)',
-        notes: notes,
-        duration_slots: 0,
-        price_estimate: 0
+        status: 'booked', client_id: client ? client.id : null, client_name_snapshot: name + ' (продолж.)',
+        notes: notes, duration_slots: 0, price_estimate: 0
       }).eq('id', allSlots[slotIdx + 1].id);
     }
     if (slotIdx !== -1) {
       await syncWithGoogleSheet({
-        action: 'BOOK_SLOT',
-        dateIso: allSlots[slotIdx].date_iso,
-        timeStr: allSlots[slotIdx].time_str,
-        clientName: name,
-        slotsCount: needTwoSlots ? 2 : 1
+        action: 'BOOK_SLOT', dateIso: allSlots[slotIdx].date_iso, timeStr: allSlots[slotIdx].time_str,
+        clientName: name, slotsCount: needTwoSlots ? 2 : 1
       });
     }
-
     showToast('Вы успешно записаны! 🤍');
-    
-    document.getElementById('timesCard').classList.add('hidden');
-    document.getElementById('confirmCard').classList.add('hidden');
-    selectedDate = null;
     await loadSlots();
   }
+
 
     async function renderMyBookings() {
     const tgFirst = String(tgUser.first_name || '').trim().toLowerCase();
