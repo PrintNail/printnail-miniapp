@@ -496,6 +496,10 @@
     .add-slot-circle-wrap { display: flex; align-items: center; justify-content: flex-end; padding: 4px 6px; }
     .add-slot-circle { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px dashed var(--accent); color: var(--accent); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s; }
     .add-slot-circle:active { transform: scale(0.92); }
+    .day-chip .dc-mini-bar { width: 72%; height: 3px; background: rgba(255,255,255,0.12); border-radius: 99px; margin: 4px auto 0; overflow: hidden; }
+    .day-chip .dc-mini-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .day-chip.active .dc-mini-bar { background: rgba(0,0,0,0.2); }
+    .day-chip.active .dc-mini-fill { background: var(--accent-text); }
 
   </style>
 </head>
@@ -1263,6 +1267,29 @@
         return `<span class="dot-other" style="background:${getNicheDotColor(mObj)};"></span>`;
       }).join('');
 
+           const dayAllSlots = allSlots.filter(s => s.date_iso === d.iso && !String(s.client_name_snapshot || '').includes('(продолж.)'));
+      const bookedCnt = dayAllSlots.filter(s => s.status === 'booked').length;
+      const totalWork = freeCnt + bookedCnt;
+      const loadPct = totalWork > 0 ? Math.round((bookedCnt / totalWork) * 100) : 0;
+
+      let bottomHtml = '';
+      if (isMaster) {
+        const isClosedDay = totalWork === 0 && dayAllSlots.some(s => s.status === 'closed');
+        if (isClosedDay) {
+          bottomHtml = `<div style="font-size:9px;opacity:0.55;margin-top:2px;line-height:1;">✕</div>`;
+        } else {
+          bottomHtml = `<div class="dc-mini-bar"><div class="dc-mini-fill" style="width:${loadPct}%;"></div></div>`;
+        }
+      } else {
+        if (freeCnt > 0) {
+          const dotsCount = Math.min(freeCnt, 3);
+          const dots = Array(dotsCount).fill('<span style="width:4px;height:4px;border-radius:50%;background:currentColor;opacity:0.85;"></span>').join('');
+          bottomHtml = `<div style="display:flex;justify-content:center;gap:3px;margin-top:4px;height:6px;align-items:center;">${dots}</div>`;
+        } else {
+          bottomHtml = `<div style="height:6px;margin-top:4px;"></div>`;
+        }
+      }
+
       const isActive = d.iso === selectedDate;
       return `<div class="day-chip ${isActive ? 'active' : ''} ${freeCnt === 0 && !isMaster ? 'dimmed' : ''}" onclick="selectDate('${d.iso}')">
         <div class="dots-row">
@@ -1271,8 +1298,9 @@
         </div>
         <div class="dc-dow">${d.dow}</div>
         <div class="dc-num">${d.dayNum}</div>
-        <div class="dc-sub">${freeCnt > 0 ? freeCnt + ' ок.' : '—'}</div>
+        ${bottomHtml}
       </div>`;
+
     }).join('');
 
     renderSelectedDayGrid(isMaster, validFree);
