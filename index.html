@@ -1292,7 +1292,7 @@
         }
       }
 
-      c      const myPersonalVisits = otherMastersBookings.filter(b => b.date_iso === d.iso);
+         const myPersonalVisits = otherMastersBookings.filter(b => b.date_iso === d.iso);
       const hasCurrentByName = myPersonalVisits.every(v => v.master_id !== masterRow.id) && allSlots.some(s =>
         s.date_iso === d.iso && s.status === 'booked' &&
         ((clientProfile && s.client_id === clientProfile.id) || (tgFirst.length >= 3 && String(s.client_name_snapshot || '').toLowerCase().includes(tgFirst)))
