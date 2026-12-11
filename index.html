@@ -1092,7 +1092,7 @@
     document.getElementById('bottomNav').classList.remove('hidden');
 
     document.getElementById('studioTitle').textContent = master.studio_name || 'Кабинет';
-    document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
+    document.getElementById('studioSubtitle').textContent = [masterRow.studio_subtitle, masterRow.city || 'Минск'].filter(Boolean).join(' · ');
     applyTheme(master.theme_accent, master.theme_bg);
 
     const anyPublic = allMastersCache.some(m => m.is_public_marketplace);
@@ -1111,7 +1111,7 @@
     renderPriceAndAddress();
 
         applyTheme(master.theme_accent, master.theme_bg, master.btn_style, master.bg_mode, master.bg_photo_url);
-   document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
+   document.getElementById('studioSubtitle').textContent = [masterRow.studio_subtitle, masterRow.city || 'Минск'].filter(Boolean).join(' · ');
 
 
     const tabTitle = master.client_tab_title || 'Для тебя';
@@ -1729,7 +1729,7 @@
     document.getElementById('googleSyncToggle').checked = Boolean(masterRow.google_sync);
     document.getElementById('promoToggle').checked = Boolean(masterRow.is_promoted);
     document.getElementById('marketplaceToggle').checked = Boolean(masterRow.is_public_marketplace);
-      document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
+      document.getElementById('studioSubtitle').textContent = [masterRow.studio_subtitle, masterRow.city || 'Минск'].filter(Boolean).join(' · ');
 
     document.getElementById('cfgBgPhotoUrl').value = masterRow.bg_photo_url || '';
     document.getElementById('cfgClientTabTitle').value = masterRow.client_tab_title || 'Для тебя';
@@ -1764,7 +1764,7 @@
       masterRow = data;
       renderPriceAndAddress();
       document.getElementById('studioTitle').textContent = masterRow.studio_name;
-      document.getElementById('studioSubtitle').textContent = [master.studio_subtitle, master.city || 'Минск'].filter(Boolean).join(' · ');
+      document.getElementById('studioSubtitle').textContent = [masterRow.studio_subtitle, masterRow.city || 'Минск'].filter(Boolean).join(' · ');
 
       showToast('Настройки и прайс сохранены ✦');
     }
