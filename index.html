@@ -568,16 +568,18 @@
     </div>
 
     <div class="slots-grid-2" id="slotsGrid2"></div>
-
-    <div class="card hidden" id="clientInlineBookingsCard" style="margin-top:12px;">
+ <div class="card hidden" id="clientInlineBookingsCard" style="margin-top:12px;">
       <div class="card-title">Мои предстоящие визиты сюда 🤍</div>
       <div id="clientInlineBookingsList" style="font-size:13px;"></div>
     </div>
 
-    <div class="card hidden" id="waitlistBox" style="margin-top:10px;text-align:center;">
-      <p class="card-desc">На эту дату свободных окошек нет, но можно встать в лист ожидания:</p>
+        <div class="card hidden" id="waitlistBox" style="margin-bottom:12px;text-align:center;border-color:rgba(212,163,135,0.28);">
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">На этот день все окошки заняты ✦</div>
+      <p class="card-desc" style="margin-bottom:10px;">Ближайшее свободное время можно выбрать в соседних датах ленты или оставить заявку в лист ожидания:</p>
       <button class="btn btn-glass" onclick="joinWaitlist()">Сообщить, если освободится окошко</button>
     </div>
+
+   
 
     <button class="voice-fab hidden" id="voiceFabBtn" onclick="startVoiceCommand()" title="Голосовой помощник">🎙️</button>
   </div>
@@ -1290,17 +1292,27 @@
         }
       }
 
+      c      const myPersonalVisits = otherMastersBookings.filter(b => b.date_iso === d.iso);
+      const hasCurrentByName = myPersonalVisits.every(v => v.master_id !== masterRow.id) && allSlots.some(s =>
+        s.date_iso === d.iso && s.status === 'booked' &&
+        ((clientProfile && s.client_id === clientProfile.id) || (tgFirst.length >= 3 && String(s.client_name_snapshot || '').toLowerCase().includes(tgFirst)))
+      );
+
+      let dotsHtml = myPersonalVisits.map(b => {
+        const mObj = allMastersCache.find(m => m.id === b.master_id) || masterRow;
+        return `<span class="dot-other" style="background:${getNicheDotColor(mObj)};"></span>`;
+      }).join('');
+      if (hasCurrentByName) {
+        dotsHtml += `<span class="dot-other" style="background:${getNicheDotColor(masterRow)};"></span>`;
+      }
+
       const isActive = d.iso === selectedDate;
       return `<div class="day-chip ${isActive ? 'active' : ''} ${freeCnt === 0 && !isMaster ? 'dimmed' : ''}" onclick="selectDate('${d.iso}')">
-        <div class="dots-row">
-          ${hasCurrentCabinet ? '<span class="dot-cur"></span>' : ''}
-          ${otherDotsHtml}
-        </div>
+        <div class="dots-row">${dotsHtml}</div>
         <div class="dc-dow">${d.dow}</div>
         <div class="dc-num">${d.dayNum}</div>
         ${bottomHtml}
       </div>`;
-
     }).join('');
 
     renderSelectedDayGrid(isMaster, validFree);
