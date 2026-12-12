@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -500,6 +500,7 @@
     .day-chip .dc-mini-fill { height: 100%; background: var(--accent); border-radius: 99px; }
     .day-chip.active .dc-mini-bar { background: rgba(0,0,0,0.2); }
     .day-chip.active .dc-mini-fill { background: var(--accent-text); }
+    .day-chip .month-watermark { position: absolute; top: 6px; left: 6px; font-size: 8px; font-weight: 700; opacity: 0.14; letter-spacing: 0.5px; text-transform: uppercase; pointer-events: none; z-index: 1; }
 
   </style>
 </head>
@@ -568,15 +569,15 @@
     </div>
 
     <div class="slots-grid-2" id="slotsGrid2"></div>
- <div class="card hidden" id="clientInlineBookingsCard" style="margin-top:12px;">
-      <div class="card-title">Мои предстоящие визиты сюда 🤍</div>
-      <div id="clientInlineBookingsList" style="font-size:13px;"></div>
-    </div>
-
         <div class="card hidden" id="waitlistBox" style="margin-bottom:12px;text-align:center;border-color:rgba(212,163,135,0.28);">
       <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">На этот день все окошки заняты ✦</div>
       <p class="card-desc" style="margin-bottom:10px;">Ближайшее свободное время можно выбрать в соседних датах ленты или оставить заявку в лист ожидания:</p>
       <button class="btn btn-glass" onclick="joinWaitlist()">Сообщить, если освободится окошко</button>
+    </div>
+
+ <div class="card hidden" id="clientInlineBookingsCard" style="margin-top:12px;">
+      <div class="card-title">Мои предстоящие визиты сюда 🤍</div>
+      <div id="clientInlineBookingsList" style="font-size:13px;"></div>
     </div>
 
    
@@ -593,6 +594,17 @@
     </div>
   </div>
   <div class="hidden"><input id="guestName"/><input id="guestPhone"/><input id="guestNotes"/></div>
+
+  <!-- МОДАЛЬНОЕ ОКНО БЫСТРОЙ ВСТАВКИ ЗАЯВКИ (ПАРСЕР) -->
+  <div id="quickInsertModal" class="modal-backdrop hidden" onclick="if(event.target.id==='quickInsertModal') hideQuickInsertModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="card-title"><span>Вставить текст заявки</span><span style="cursor:pointer;padding:2px 6px;" onclick="hideQuickInsertModal()">✕</span></div>
+      <p class="card-desc" style="margin-bottom:12px;">Вставьте скопированное сообщение из Instagram/Viber/WhatsApp:</p>
+      <textarea id="quickInsertText" rows="4" placeholder="Привет, хочу на маникюр с покрытием 15.12 в 14:30, Анна +375291234567"></textarea>
+      <button class="btn" onclick="parseQuickInsert()">Распознать и заполнить</button>
+      <button class="btn btn-glass" onclick="hideQuickInsertModal()" style="margin-top:8px;">Отмена</button>
+    </div>
+  </div>
 
 
   <!-- ВКЛАДКА 2: МОЯ ЗАПИСЬ -->
@@ -778,6 +790,7 @@
           <label><input type="checkbox" value="20:00" class="adm-time" style="width:auto;"> 20:00</label>
         </div>
         <button class="btn" onclick="adminCreateSlots()">Открыть окошки</button>
+        <button class="btn btn-glass" onclick="openQuickInsertModal()">Вставить текст заявки</button>
       </div>
       <div class="card">
         <div class="card-title">Предстоящие записи</div>
@@ -937,7 +950,42 @@
 </div>
 
 <script>
-    const SUPABASE_URL = 'https://' + 'jnzheagtroekmzqgwmvx' + '.supabase.co';
+    // Конфигурация приложения. Укажите adminChatId — Telegram ID мастера для получения отчётов об ошибках.
+  const APP_CONFIG = { mode: 'printnail', saasMode: false, adminChatId: '' };
+
+  // «Сторож ошибок»: тихий отчёт мастеру при критическом сбое, без технических окон для клиента
+  function reportErrorToMaster(errorMsg, source) {
+    if (!APP_CONFIG.adminChatId) return;
+    try {
+      const report = {
+        error: errorMsg,
+        source: source || 'unknown',
+        date: new Date().toISOString(),
+        userAgent: navigator.userAgent,
+        url: window.location.href,
+        mode: APP_CONFIG.mode
+      };
+      // Отправляем отчёт в Supabase (таблица error_reports, если есть) или через Google Apps Script
+      if (window.supabase && db) {
+        db.from('error_reports').insert([report]).catch(() => {});
+      }
+    } catch (e) {
+      // полностью тихо — клиент не должен видеть технических окон
+    }
+  }
+
+  window.onerror = function (msg, url, line, col, error) {
+    const errorMsg = error ? (error.stack || error.message) : (msg + ' at ' + url + ':' + line + ':' + col);
+    reportErrorToMaster(errorMsg, 'window.onerror');
+    return false;
+  };
+
+  window.addEventListener('unhandledrejection', function (event) {
+    const errorMsg = event.reason ? (event.reason.stack || event.reason.message || String(event.reason)) : 'unhandled promise rejection';
+    reportErrorToMaster(errorMsg, 'unhandledrejection');
+  });
+
+  const SUPABASE_URL = 'https://' + 'jnzheagtroekmzqgwmvx' + '.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuemhlYWd0cm9la216cWd3bXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2ODU3MTMsImV4cCI6MjExMjI2MTcxM30.Eb5Q9uKS_E9-3qgr6mndHD8mIQkAWt8Tl2QNRDadfCk';
   const SUPER_ADMIN_ID = '762605226';
   const GAS_SYNC_URL = 'https://' + 'script.' + 'google.' + 'com/macros/s/AKfycbxpDwK7r8NzIh_H_Z7dk5BB5j5_yy1Gsc9cHRxvlsYRsj0lIiEU6vq1Zn4Et0DLqYXO/exec';
@@ -1203,6 +1251,7 @@
 
   function buildWeekDays() {
     const dowShort = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    const monthAbbr = ['ЯНВ', 'ФЕВ', 'МАР', 'АПР', 'МАЙ', 'ИЮН', 'ИЮЛ', 'АВГ', 'СЕН', 'ОКТ', 'НОЯ', 'ДЕК'];
     const monthGen = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
     const localNow = getMasterLocalNow();
     const [sy, sm, sd] = localNow.dateIso.split('-').map(Number);
@@ -1214,7 +1263,8 @@
         iso,
         dow: dowShort[d.getUTCDay()],
         dayNum: d.getUTCDate(),
-        monthGen: monthGen[d.getUTCMonth()]
+        monthGen: monthGen[d.getUTCMonth()],
+        monthAbbr: monthAbbr[d.getUTCMonth()]
       });
     }
     if (!selectedDate || !weekDaysList.some(x => x.iso === selectedDate)) {
@@ -1311,6 +1361,7 @@
         <div class="dots-row">${dotsHtml}</div>
         <div class="dc-dow">${d.dow}</div>
         <div class="dc-num">${d.dayNum}</div>
+        <div class="month-watermark">${d.monthAbbr}</div>
         ${bottomHtml}
       </div>`;
     }).join('');
@@ -1383,7 +1434,7 @@
     }).join('');
 
     if (isMaster) {
-      gridHtml += `<div class="add-slot-circle-wrap"><div class="add-slot-circle" onclick="openQuickAddModal()" title="Добавить окошко">+</div></div>`;
+      gridHtml += `<div class="add-slot-circle-wrap" style="grid-column: 1 / -1;"><div class="add-slot-circle" onclick="openQuickAddModal()" title="Добавить окошко">+</div></div>`;
     }
     document.getElementById('slotsGrid2').innerHTML = gridHtml;
   }
@@ -2176,6 +2227,90 @@
   }
 
 
+
+  function openQuickInsertModal() {
+    document.getElementById('quickInsertText').value = '';
+    document.getElementById('quickInsertModal').classList.remove('hidden');
+  }
+
+  function hideQuickInsertModal() {
+    document.getElementById('quickInsertModal').classList.add('hidden');
+  }
+
+  function parseQuickInsert() {
+    const text = document.getElementById('quickInsertText').value.trim();
+    if (!text) { showToast('Введите текст заявки'); return; }
+
+    const lower = text.toLowerCase();
+
+    // --- Извлечение телефона ---
+    let phone = '';
+    const phoneMatch = text.match(/(\+?375\s?\d{2}\s?\d{3}\s?\d{2}\s?\d{2}|\+?\d{10,15}|\d{2}\s?\d{3}\s?\d{2}\s?\d{2})/);
+    if (phoneMatch) phone = phoneMatch[0].replace(/\s/g, '');
+
+    // --- Извлечение даты (DD.MM или DD.MM.YYYY) ---
+    let parsedDate = '';
+    const dateMatch = text.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?/);
+    if (dateMatch) {
+      const day = dateMatch[1].padStart(2, '0');
+      const month = dateMatch[2].padStart(2, '0');
+      const year = dateMatch[3] || new Date().getFullYear();
+      parsedDate = `${year}-${month}-${day}`;
+    }
+
+    // --- Извлечение времени (HH:MM или HHч или в HH) ---
+    let parsedTime = '';
+    const timeMatch = text.match(/(\d{1,2}):(\d{2})/) || text.match(/(\d{1,2})\s*ч/) || text.match(/в\s*(\d{1,2})/);
+    if (timeMatch) {
+      const hh = timeMatch[1].padStart(2, '0');
+      const mm = (timeMatch[2] || '00').padStart(2, '0');
+      parsedTime = `${hh}:${mm}`;
+    }
+
+    // --- Извлечение имени (после слова "от" или в конце перед телефоном) ---
+    let name = '';
+    const nameMatch = text.match(/(?:от|имя|зовут)\s+([А-Яа-яЁёA-Za-z]+(?:\s+[А-Яа-яЁёA-Za-z]+)?)/i);
+    if (nameMatch) {
+      name = nameMatch[1];
+    }
+
+    // --- Подбор услуги из прайса ---
+    let serviceName = '';
+    if (masterRow && masterRow.price_items) {
+      const textLower = lower;
+      const priceItems = Array.isArray(masterRow.price_items) ? masterRow.price_items : [];
+      for (const item of priceItems) {
+        const itemName = (item.name || '').toLowerCase();
+        // Проверяем ключевые слова из названия услуги в тексте
+        const keywords = itemName.split(/[\s\(\)\+\-\.\,]+).filter(k => k.length > 2);
+        if (keywords.some(k => textLower.includes(k))) {
+          serviceName = item.name;
+          break;
+        }
+      }
+      // Fallback: общие ключевые слова
+      if (!serviceName) {
+        if (textLower.includes('маникюр') || textLower.includes('ногт')) serviceName = 'Маникюр';
+        if (textLower.includes('педикюр') || textLower.includes('стоп')) serviceName = 'Педикюр';
+      }
+    }
+
+    // --- Подставляем в форму ---
+    if (parsedDate && selectedDate && parsedDate !== selectedDate) {
+      showToast('Дата в тексте не совпадает с выбранной днём');
+    }
+    if (phone) document.getElementById('guestPhone').value = phone;
+    if (name) document.getElementById('guestName').value = name;
+    if (parsedTime) {
+      // Сохраняем время для последующего выбора слота
+      document.getElementById('guestNotes').value = `Время: ${parsedTime}${serviceName ? ' · ' + serviceName : ''}`;
+    } else if (serviceName) {
+      document.getElementById('guestNotes').value = serviceName;
+    }
+
+    hideQuickInsertModal();
+    showToast('Данные распознаны и подставлены в форму ✦');
+  }
 
   initApp();
 </script>
