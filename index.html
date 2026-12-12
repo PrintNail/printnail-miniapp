@@ -953,6 +953,10 @@
     // Конфигурация приложения. Укажите adminChatId — Telegram ID мастера для получения отчётов об ошибках.
   const APP_CONFIG = { mode: 'printnail', saasMode: false, adminChatId: '' };
 
+  // Безопасная инициализация Supabase и Telegram WebApp (объявлены здесь, чтобы не было ошибки "used before declaration")
+  let db = null;
+  let tg = null;
+
   // «Сторож ошибок»: тихий отчёт мастеру при критическом сбое, без технических окон для клиента
   function reportErrorToMaster(errorMsg, source) {
     if (!APP_CONFIG.adminChatId) return;
@@ -1017,16 +1021,24 @@
     { name: 'Снятие гель-лака (до покрытия)', price: 'БЕСПЛАТНО' }
   ];
 
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  const tg = window.Telegram.WebApp;
-  tg.expand();
-  tg.setHeaderColor('#0b0c0f');
-  tg.setBackgroundColor('#0b0c0f');
+  // Безопасная инициализация Supabase и Telegram WebApp
+  // Если объекты не доступны (например, при открытии файла не через Telegram), скрипт не прерывается
+  try {
+    if (window.supabase) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    if (window.Telegram && window.Telegram.WebApp) {
+      tg = window.Telegram.WebApp;
+      tg.expand();
+      tg.setHeaderColor('#0b0c0f');
+      tg.setBackgroundColor('#0b0c0f');
+    }
+  } catch (e) {
+    // тихо игнорируем ошибки инициализации — initApp() сам покажет toast
+  }
 
-  const rawUser = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? tg.initDataUnsafe.user : null;
+  const rawUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? tg.initDataUnsafe.user : null;
   const currentUserId = rawUser ? String(rawUser.id) : SUPER_ADMIN_ID;
   const tgUser = rawUser || { id: SUPER_ADMIN_ID, first_name: 'Наталья', username: 'natadandelion' };
-  const startParam = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(window.location.search).get('startapp') || '';
+  const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(window.location.search).get('startapp') || '';
 
   let masterRow = null;
   let allMastersCache = [];
@@ -2245,12 +2257,12 @@
 
     // --- Извлечение телефона ---
     let phone = '';
-    const phoneMatch = text.match(/(\+?375\s?\d{2}\s?\d{3}\s?\d{2}\s?\d{2}|\+?\d{10,15}|\d{2}\s?\d{3}\s?\d{2}\s?\d{2})/);
+    const phoneMatch = text.match(/(+?375\s?\d{2}\s?\d{3}\s?\d{2}\s?\d{2}|+?\d{10,15}|\d{2}\s?\d{3}\s?\d{2}\s?\d{2})/);
     if (phoneMatch) phone = phoneMatch[0].replace(/\s/g, '');
 
     // --- Извлечение даты (DD.MM или DD.MM.YYYY) ---
     let parsedDate = '';
-    const dateMatch = text.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?/);
+    const dateMatch = text.match(/(\d{1,2}).(\d{1,2})(?:.(\d{4}))?/);
     if (dateMatch) {
       const day = dateMatch[1].padStart(2, '0');
       const month = dateMatch[2].padStart(2, '0');
@@ -2282,7 +2294,7 @@
       for (const item of priceItems) {
         const itemName = (item.name || '').toLowerCase();
         // Проверяем ключевые слова из названия услуги в тексте
-        const keywords = itemName.split(/[\s\(\)\+\-\.\,]+).filter(k => k.length > 2);
+        const keywords = itemName.split(/[\s\(\)+-.\,]+).filter(k => k.length > 2);
         if (keywords.some(k => textLower.includes(k))) {
           serviceName = item.name;
           break;
