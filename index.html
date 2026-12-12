@@ -2294,7 +2294,7 @@
       for (const item of priceItems) {
         const itemName = (item.name || '').toLowerCase();
         // Проверяем ключевые слова из названия услуги в тексте
-        const keywords = itemName.split(/[\s\(\)+-.\,]+).filter(k => k.length > 2);
+      const keywords = itemName.split(/[^a-zа-яё0-9]+/i).filter(k => k.length > 2);
         if (keywords.some(k => textLower.includes(k))) {
           serviceName = item.name;
           break;
