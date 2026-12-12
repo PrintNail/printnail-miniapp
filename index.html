@@ -452,7 +452,7 @@
       box-shadow: 0 0 14px var(--bg-glow);
     }
     .week-strip-wrap { margin-bottom: 12px; }
-    .week-strip-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; padding: 0 2px; }
+    .week-strip-head { display: none; }
     .week-strip { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; }
     .week-strip::-webkit-scrollbar { display: none; }
     .day-chip { flex: 0 0 calc((100% - 36px) / 7); min-width: 44px; scroll-snap-align: start; background: var(--glass); border: 1px solid var(--border); border-radius: 13px; padding: 8px 2px; text-align: center; cursor: pointer; position: relative; transition: all 0.18s ease; }
@@ -1038,6 +1038,24 @@
   const rawUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? tg.initDataUnsafe.user : null;
   const currentUserId = rawUser ? String(rawUser.id) : SUPER_ADMIN_ID;
   const tgUser = rawUser || { id: SUPER_ADMIN_ID, first_name: 'Наталья', username: 'natadandelion' };
+  
+  // Check if this is the master user via Telegram ID and localStorage cache
+  const TELEGRAM_MASTER_ID = '762605226';
+  const isLocalStorageMaster = localStorage.getItem('printnail_is_master') === 'true';
+  const isTelegramMaster = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id) === TELEGRAM_MASTER_ID;
+  const isMaster = isTelegramMaster || isLocalStorageMaster || !isLocalStorageMaster && !document.getElementById('navAdmin').classList.contains('hidden');
+  
+  // If master via Telegram ID, set localStorage cache
+  if (isTelegramMaster) {
+    localStorage.setItem('printnail_is_master', 'true');
+  }
+  
+  // Show the "Кабинет" tab immediately if master (via Telegram ID or localStorage)
+  const navAdmin = document.getElementById('navAdmin');
+  if (isMaster && navAdmin) {
+    navAdmin.classList.remove('hidden');
+  }
+  
   const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(window.location.search).get('startapp') || '';
 
   let masterRow = null;
@@ -1410,7 +1428,10 @@
     const dayBooked = dayAll.filter(s => s.status === 'booked');
     const dayClosed = dayAll.filter(s => s.status === 'closed');
 
-    document.getElementById('freeCountBadge').textContent = `свободно ${dayFree.length}`;
+    // Count actual free slots from rendered grid (not just from database array)
+    const slotBoxes = document.querySelectorAll('.slot-box:not(.is-booked):not(.is-personal):not(.is-closed)');
+    const actualFreeCount = slotBoxes.length;
+    document.getElementById('freeCountBadge').textContent = `свободно ${actualFreeCount}`;
     if (isMaster) {
       const total = dayFree.length + dayBooked.length;
       const pct = total > 0 ? Math.round((dayBooked.length / total) * 100) : 0;
