@@ -500,7 +500,7 @@
     .day-chip .dc-mini-fill { height: 100%; background: var(--accent); border-radius: 99px; }
     .day-chip.active .dc-mini-bar { background: rgba(0,0,0,0.2); }
     .day-chip.active .dc-mini-fill { background: var(--accent-text); }
-    .day-chip .month-watermark { position: absolute; top: 6px; left: 6px; font-size: 8px; font-weight: 700; opacity: 0.14; letter-spacing: 0.5px; text-transform: uppercase; pointer-events: none; z-index: 1; }
+    .day-chip .month-watermark { position: static; font-size: 11px; font-weight: 600; opacity: 0.9; letter-spacing: 0.3px; text-transform: uppercase; pointer-events: none; z-index: 1; margin: 0 auto; display: block; width: fit-content; text-align: center; margin-top: 4px; }
 
   </style>
 </head>
@@ -1319,6 +1319,18 @@
     const tgFirst = String(tgUser.first_name || '').trim().toLowerCase();
     const strip = document.getElementById('weekStrip');
 
+    // --- Заголовок текущего месяца ---
+    const localNow = getMasterLocalNow();
+    const monthGen = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    const currentMonthName = monthGen[localNow.dateIso.split('-')[1] - 1];
+    const monthHeader = document.getElementById('monthHeader');
+    if (monthHeader) monthHeader.remove();
+    const header = document.createElement('div');
+    header.id = 'monthHeader';
+    header.style.cssText = 'text-align:center;padding:8px 0;font-size:13px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:4px;';
+    header.textContent = currentMonthName;
+    strip.parentNode.insertBefore(header, strip);
+
     strip.innerHTML = weekDaysList.map(d => {
       const freeCnt = validFree.filter(s => s.date_iso === d.iso).length;
       const hasCurrentCabinet = !isMaster && allSlots.some(s =>
@@ -1369,11 +1381,12 @@
       }
 
       const isActive = d.iso === selectedDate;
+      const showMonthWatermark = d.dayNum === 1;
       return `<div class="day-chip ${isActive ? 'active' : ''} ${freeCnt === 0 && !isMaster ? 'dimmed' : ''}" onclick="selectDate('${d.iso}')">
         <div class="dots-row">${dotsHtml}</div>
         <div class="dc-dow">${d.dow}</div>
         <div class="dc-num">${d.dayNum}</div>
-        <div class="month-watermark">${d.monthAbbr}</div>
+        ${showMonthWatermark ? `<div class="month-watermark" style="text-align: center; width: auto; margin: 4px auto 0; display: block;">${d.monthAbbr}</div>` : ''}
         ${bottomHtml}
       </div>`;
     }).join('');
