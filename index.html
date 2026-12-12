@@ -1337,7 +1337,7 @@
     const tgFirst = String(tgUser.first_name || '').trim().toLowerCase();
     const strip = document.getElementById('weekStrip');
 
-    // --- Заголовок текущего месяца ---
+    // --- Заголовок текущего месяца (скрыт) ---
     const localNow = getMasterLocalNow();
     const monthGen = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
     const currentMonthName = monthGen[localNow.dateIso.split('-')[1] - 1];
@@ -1345,8 +1345,8 @@
     if (monthHeader) monthHeader.remove();
     const header = document.createElement('div');
     header.id = 'monthHeader';
-    header.style.cssText = 'text-align:center;padding:8px 0;font-size:13px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:4px;';
-    header.textContent = currentMonthName;
+    header.style.cssText = 'display:none !important;text-align:center;padding:8px 0;font-size:13px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:4px;';
+    header.textContent = '';
     strip.parentNode.insertBefore(header, strip);
 
     strip.innerHTML = weekDaysList.map(d => {
