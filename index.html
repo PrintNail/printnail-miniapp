@@ -500,7 +500,7 @@
     .day-chip .dc-mini-fill { height: 100%; background: var(--accent); border-radius: 99px; }
     .day-chip.active .dc-mini-bar { background: rgba(0,0,0,0.2); }
     .day-chip.active .dc-mini-fill { background: var(--accent-text); }
-    .day-chip .month-watermark { position: static; font-size: 11px; font-weight: 600; opacity: 0.9; letter-spacing: 0.3px; text-transform: uppercase; pointer-events: none; z-index: 1; margin: 0 auto; display: block; width: fit-content; text-align: center; margin-top: 4px; }
+    
 
   </style>
 </head>
@@ -1381,12 +1381,12 @@
       }
 
       const isActive = d.iso === selectedDate;
-      const showMonthWatermark = d.dayNum === 1;
+      
       return `<div class="day-chip ${isActive ? 'active' : ''} ${freeCnt === 0 && !isMaster ? 'dimmed' : ''}" onclick="selectDate('${d.iso}')">
         <div class="dots-row">${dotsHtml}</div>
         <div class="dc-dow">${d.dow}</div>
+        <div class="dc-month" style="font-size:9px;opacity:0.65;text-align:center;display:block;width:fit-content;margin:0 auto;">${d.monthAbbr.toLowerCase()}</div>
         <div class="dc-num">${d.dayNum}</div>
-        ${showMonthWatermark ? `<div class="month-watermark" style="text-align: center; width: auto; margin: 4px auto 0; display: block;">${d.monthAbbr}</div>` : ''}
         ${bottomHtml}
       </div>`;
     }).join('');
