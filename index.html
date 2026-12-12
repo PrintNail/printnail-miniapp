@@ -2257,7 +2257,7 @@
 
     // --- Извлечение телефона ---
     let phone = '';
-    const phoneMatch = text.match(/(+?375\s?\d{2}\s?\d{3}\s?\d{2}\s?\d{2}|+?\d{10,15}|\d{2}\s?\d{3}\s?\d{2}\s?\d{2})/);
+    const phoneMatch = text.match(/(\+?375\s?\d{2}\s?\d{3}\s?\d{2}\s?\d{2}|\+?\d{10,15}|\d{2}\s?\d{3}\s?\d{2}\s?\d{2})/);
     if (phoneMatch) phone = phoneMatch[0].replace(/\s/g, '');
 
     // --- Извлечение даты (DD.MM или DD.MM.YYYY) ---
