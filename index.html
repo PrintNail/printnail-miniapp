@@ -760,7 +760,17 @@ async function openPrintnail(){
       if(controller.signal.aborted)throw e;
       throw new PrintOpenError('PN-3');
     }
-    if(result?.error)throw new PrintOpenError('PN-4');
+    if(result?.error){
+      const safeCodes={
+        'Откройте приложение заново в Telegram':'PN-4-TG',
+        'Проверьте карточку мастера':'PN-4-MASTER',
+        'Повторите через несколько секунд':'PN-4-BUSY',
+        'Не удалось получить данные. Обновите расписание':'PN-4-DATA',
+        'Недоступно':'PN-4-ACCESS'
+      };
+      const message=typeof result.error==='string'?result.error.trim():'';
+      throw new PrintOpenError(Object.prototype.hasOwnProperty.call(safeCodes,message)?safeCodes[message]:'PN-4-OTHER');
+    }
     if(typeof result?.html!=='string'||!result.html||(!result.admin&&!Array.isArray(result.slots)))throw new PrintOpenError('PN-5');
     return result;
   }catch(e){
