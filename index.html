@@ -786,7 +786,9 @@ async function boot(){
   tg.expand();
   $('hint').textContent='Проверяем вход…';
   try{
+    const timingSent=performance.now();
     state=await openPrintnail();
+    const timingReceived=performance.now();
     selected=state.admin?state.today:state.slots.find(s=>s.status==='free')?.day||state.today;
     const root=document.createElement('main');
     root.id='application';
@@ -798,6 +800,16 @@ async function boot(){
     root.hidden=false;
     $('gate').remove();
     document.querySelector('.day-chip.active')?.scrollIntoView({block:'nearest',inline:'center'});
+    if(state.admin===true && Date.now()<Date.parse('2026-12-16T00:30:00+03:00') && typeof requestAnimationFrame==='function'){
+      const timingReady=performance.now();
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(document.visibilityState==='hidden')return;
+        const timingVisible=performance.now();
+        const ms=n=>Math.max(0,Math.round(n));
+        if(timingVisible>45000)return;
+        track('PNPERF1 pre='+ms(timingSent)+' open='+ms(timingReceived-timingSent)+' render='+ms(timingReady-timingReceived)+' frame='+ms(timingVisible-timingReady)+' total='+ms(timingVisible));
+      }));
+    }
   }catch(e){
     $('application')?.remove();
     const code=e instanceof PrintOpenError?e.message:'PN-6';
