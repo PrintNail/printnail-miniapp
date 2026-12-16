@@ -639,11 +639,13 @@ function switchTab(name,el){
   window.scrollTo(0,0);
   track(name);
 }
-async function openCalendarDemo(trigger, readOnly=false) {
+async function openWorkSchedule(trigger, readOnly=true, previousPanel=null) {
   if(state?.admin!==true || trigger.disabled) return;
   trigger.disabled=true;
   try {
     const result=await api('ownerCalendarPreview',readOnly?{withReadOnly:true}:{withSave:true});
+    if(previousPanel&&!previousPanel.open) return;
+    if(!readOnly&&result?.savesInTest!==true) throw Error('Пробный режим недоступен');
     if(readOnly&&result?.readOnly!==true) throw Error('График пока недоступен');
     if(typeof result?.demoHtml!=='string' || !result.demoHtml.startsWith('<!doctype html>')) throw Error('Тестовый календарь недоступен');
     if(state?.admin!==true) return;
@@ -652,8 +654,15 @@ async function openCalendarDemo(trigger, readOnly=false) {
     panel.style.cssText='padding:0;border:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:#19171a;color:#fff;overflow:hidden';
     const close=document.createElement('button');
     close.type='button'; close.className='btn btn-glass';
-    close.textContent=readOnly?'Закрыть просмотр':'Закрыть тестовый календарь';
-    close.style.cssText='display:block;margin:6px auto;width:calc(100% - 24px);height:42px';
+    close.textContent='Готово';
+    const bar=document.createElement('div');
+    bar.style.cssText='display:flex;align-items:center;gap:8px;padding:6px 12px;height:54px;box-sizing:border-box';
+    const mode=document.createElement('button');
+    mode.type='button'; mode.className='btn btn-glass';
+    mode.textContent=readOnly?'Пробный режим':'К рабочему графику';
+    mode.style.cssText='width:auto;margin:0;flex:1;min-height:42px;padding:5px 10px';
+    close.style.cssText='width:auto;margin:0;min-height:42px;padding:5px 12px';
+    bar.append(mode,close);
     const frame=document.createElement('iframe');
     frame.title=readOnly?'График из таблицы · только просмотр':result.savesInTest?'Тестовый календарь. Изменения сохраняются только в тестовой таблице':'Тестовый календарь. Изменения не сохраняются';
     frame.setAttribute('sandbox','allow-scripts');
@@ -661,6 +670,7 @@ async function openCalendarDemo(trigger, readOnly=false) {
     frame.style.cssText='display:block;border:0;width:100%;height:calc(100% - 54px)';
     frame.srcdoc=result.demoHtml;
     close.onclick=()=>panel.close();
+    mode.onclick=()=>{if(readOnly||confirm('Вернуться к рабочему графику? Несохранённые правки в пробном режиме сбросятся.'))openWorkSchedule(mode,!readOnly,panel);};
     let saving=false;
     panel.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
     async function saveCalendar(event){
@@ -668,7 +678,7 @@ async function openCalendarDemo(trigger, readOnly=false) {
       if(readOnly||!result.savesInTest||state?.admin!==true||event.source!==frame.contentWindow||event.origin!=='null'||m?.type!=='pnCalendarSave'||saving||typeof m.id!=='string'||!Number.isSafeInteger(m.rev)||!m.days||Array.isArray(m.days)||typeof m.days!=='object')return;
       if(!Object.keys(m.days).length||Object.keys(m.days).length>106)return;
       const view=frame.contentWindow;
-      saving=true;close.disabled=true;
+      saving=true;close.disabled=true;mode.disabled=true;
       let r;
       try{
         const controller=new AbortController();
@@ -680,14 +690,15 @@ async function openCalendarDemo(trigger, readOnly=false) {
       }catch(e){r={error:true};}
       finally{
         if(panel.open&&frame.contentWindow===view)view.postMessage({type:'pnCalendarSaved',id:m.id,result:r},'*');
-        saving=false;close.disabled=false;
+        saving=false;close.disabled=false;mode.disabled=false;
       }
     }
     if(!readOnly&&result.savesInTest)window.addEventListener('message',saveCalendar);
     panel.addEventListener('close',()=>{window.removeEventListener('message',saveCalendar);panel.remove();},{once:true});
-    panel.append(close,frame);
+    panel.append(bar,frame);
     document.body.append(panel);
     panel.showModal();
+    previousPanel?.close();
   } catch(e){showToast(readOnly?'График пока недоступен':'Тестовый календарь пока недоступен');}
   finally {trigger.disabled=false;}
 }
@@ -695,8 +706,8 @@ function setupAdmin(){
   $('bottomNav').insertAdjacentHTML('beforeend','<div class="nav-item" onclick="switchTab(\'admin\',this)">Кабинет и Настройки</div>');
   $('adminArea').innerHTML=`<div class="hidden" id="tab-admin">
   <div class="card"><div class="card-title">Рабочий график</div>
-  <button id="owner-calendar-read-only" class="btn btn-glass" type="button" onclick="openCalendarDemo(this,true)">График из таблицы · просмотр</button>
-  <button id="owner-calendar-preview" class="btn btn-glass" type="button" onclick="openCalendarDemo(this)">Тестовый календарь</button>
+  <button id="owner-work-schedule" class="btn btn-glass" type="button" onclick="openWorkSchedule(this)">Открыть календарь</button>
+  <details><summary>Изменить рабочий график через форму</summary>
   <p class="card-desc">Выберите период до 31 дня и отметьте дни недели. Подтверждённые визиты сохранятся.</p>
   <label>С<input type="date" id="fromDate" value="${selected}" min="${state.today}"></label>
   <label>По включительно<input type="date" id="until" value="${selected}"></label>
@@ -708,7 +719,7 @@ function setupAdmin(){
   <details><summary>Отдельное окно</summary>
   <input type="time" id="extra" value="12:00">
   <button class="btn" onclick="schedule('add')">Добавить окно</button>
-  <button class="btn btn-glass" onclick="schedule('remove')">Убрать окно</button></details>
+  <button class="btn btn-glass" onclick="schedule('remove')">Убрать окно</button></details></details>
   <label>За сколько минут закрывать запись<input type="number" id="buffer" min="0" max="1440" value="${state.studio.buffer_minutes??90}"></label>
   <button class="btn btn-glass" onclick="update('settings',{buffer:Number($('buffer').value)})">Сохранить интервал</button></div>
   <div class="card"><div class="card-title">Предстоящие визиты</div><div id="agenda"></div></div>
