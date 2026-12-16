@@ -770,6 +770,52 @@ body.pn-schedule-view{overflow:hidden;overscroll-behavior:none}
 .pn-owner-ui .pn-signal{display:grid;place-items:center}
 .pn-owner-ui .pn-signal .dc-mini-bar{margin-top:0}
 </style>
+<style id="pn-owner-booking-polish">
+/* Compact owner booking layout, fitted to the Telegram iPhone viewport. */
+.pn-owner-ui.pn-schedule #tab-book{padding:9px 16px 7px}
+.pn-owner-ui.pn-schedule .pn-brand{margin:4px 0 14px;text-align:center;font-size:15px;font-weight:550;line-height:1.35;letter-spacing:.29em;color:#d7c6bf}
+.pn-owner-ui.pn-schedule #weekStrip{margin-bottom:0}
+.pn-owner-ui.pn-schedule #weekStrip .day-chip{padding-block:6px;min-width:0;min-height:57px;border-color:#ffffff12;background:#ffffff03;box-shadow:none;color:#eae3e1}
+.pn-owner-ui.pn-schedule #weekStrip .day-chip.active{background:#d6a48a22;border-color:#d6a48a91;color:#f2d3c0}
+.pn-owner-ui.pn-schedule .day-chip .dc-dow{font-size:9px;opacity:.62}
+.pn-owner-ui.pn-schedule .day-chip .dc-num{font-weight:550;font-size:17px}
+.pn-owner-ui.pn-schedule .day-chip .pn-month{font-size:9px;opacity:.46}
+.pn-owner-ui.pn-schedule .day-chip .pn-signal{height:7px;color:#a69590;font-size:11px}
+.pn-owner-ui.pn-schedule .day-chip .dc-mini-bar{height:2px}
+.pn-owner-ui.pn-schedule .day-chip.active .dc-mini-fill{background:#d6a48a}
+.pn-owner-ui.pn-schedule #weekStrip .pn-off-mark{width:4px;height:4px;right:5px;top:5px;background:#d7a78c}
+.pn-owner-ui.pn-schedule .pn-day-row{margin:14px 0 9px;min-height:47px;gap:8px}
+.pn-owner-ui.pn-schedule .pn-day-caption #day{display:block;margin:0;font-size:21px;line-height:1.15;font-weight:550;letter-spacing:-.025em;text-transform:none;white-space:nowrap;color:#f4ebe6}
+.pn-owner-ui.pn-schedule .pn-head-month{color:#ad9e99;font-size:.85em;font-weight:475;letter-spacing:-.01em;opacity:1}
+.pn-owner-ui.pn-schedule .pn-day-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;margin-top:4px;font-size:11px;line-height:1.25;color:#c1b0aa}
+.pn-owner-ui.pn-schedule .pn-day-meta #count:not(:empty){display:inline-block;color:#c3a997;font:inherit;white-space:nowrap;margin:0;padding:0}
+.pn-owner-ui.pn-schedule .pn-day-meta #count:not(:empty):before{content:'·';display:inline-block;margin-right:8px;color:#ab9690}
+.pn-owner-ui.pn-schedule .pn-day-toggle{position:relative;min-height:38px;padding:5px 9px 5px 20px;text-align:left;background:#a49a9510;border-color:#a49a9533;box-shadow:none;border-radius:10px;color:#d9cbc4;line-height:1.16;font-size:11px}
+.pn-owner-ui.pn-schedule .pn-day-toggle:before{content:'';position:absolute;top:11px;left:8px;width:5px;height:5px;border-radius:50%;background:#a49a95}
+.pn-owner-ui.pn-schedule .pn-day-toggle[data-status="open"]:before{background:#a5c2ad;box-shadow:0 0 7px #a5c2ad88}
+.pn-owner-ui.pn-schedule .pn-day-toggle[data-status="closed"]:before{background:#e2a793;box-shadow:0 0 7px #e2a79388}
+.pn-owner-ui.pn-schedule .pn-day-toggle small{font-size:9px;margin-top:2px;color:#b0a19a}
+.pn-owner-ui.pn-schedule .pn-pane{flex:0 1 auto}
+.pn-owner-ui.pn-schedule .pn-pane #grid{gap:7px}
+.pn-owner-ui.pn-schedule #grid .slot-box{min-height:56px;padding:8px 10px;border-radius:11px;box-shadow:none}
+.pn-owner-ui.pn-schedule #grid .slot-box.is-booked{border-color:#d3a48c6e;background:#d3a48c13}
+.pn-owner-ui.pn-schedule #grid .slot-box.is-free{border-color:#ffffff15;background:#ffffff06}
+.pn-owner-ui.pn-schedule #grid .slot-box .sb-time{font-size:18px;font-weight:550}
+.pn-owner-ui.pn-schedule #grid .slot-box.is-booked .sb-label{color:#dfbba6}
+.pn-owner-ui.pn-schedule #grid .slot-box.is-free .sb-label{color:#b2a8a5}
+.pn-owner-ui.pn-schedule #grid .slot-box .sb-label{font-size:11px;margin-top:4px}
+.pn-owner-ui.pn-schedule .pn-empty{grid-column:1/-1;margin:0;padding:13px 2px;color:#b2a39d;font-size:12px}
+.pn-owner-ui.pn-schedule .pn-actions{padding:8px 0 0;gap:7px}
+.pn-owner-ui.pn-schedule .pn-actions button,.pn-owner-ui.pn-schedule .pn-actions #pnVoice{width:44px;height:44px}
+.pn-owner-ui.pn-schedule .pn-actions #pnVoice{background:#d8a88f;color:#271913;border-color:#d8a88f}
+.pn-owner-ui.pn-schedule .pn-actions #pnManual{background:transparent;border-color:#9f786764;color:#dfbba6}
+.pn-owner-ui.pn-schedule .pn-actions #pnClosedHours{margin-right:auto;display:block;width:auto;height:44px;background:none;border:0;border-radius:0;color:#b9a9a3;font:inherit;font-size:11px;padding:0 8px 0 0}
+.pn-owner-ui.pn-schedule .pn-actions #pnClosedHours:before{content:'›';display:inline-block;margin-right:5px;color:#b39384}
+.pn-owner-ui.pn-schedule .pn-actions #pnClosedHours[aria-pressed="true"]:before{transform:rotate(90deg)}
+.pn-owner-ui.pn-schedule #bottomNav .nav-item{min-width:0;font-size:11px;line-height:1.22}
+@media(max-width:350px){.pn-owner-ui.pn-schedule #tab-book{padding-inline:11px}.pn-owner-ui.pn-schedule .pn-day-caption #day{font-size:18px}.pn-owner-ui.pn-schedule #weekStrip{gap:4px}}
+@media(max-height:490px){.pn-owner-ui.pn-schedule .pn-brand{margin-bottom:6px}.pn-owner-ui.pn-schedule .pn-day-row{margin-top:7px}.pn-owner-ui.pn-schedule #weekStrip .day-chip{min-height:49px}}
+</style>
 </head>
 <body>
 
@@ -1080,7 +1126,7 @@ function render(){
 const pnBookingFmt=new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',weekday:'short',timeZone:'UTC'});
 const pnBookingMonths=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 const pnBookingDays=new Map();
-let pnBookingPage=0,pnBookingCards=[],pnBookingSaving=false,pnBookingRead=0,pnBookingOpenMapStarted=false;
+let pnBookingShowClosed=false,pnBookingPage=0,pnBookingCards=[],pnBookingSaving=false,pnBookingRead=0,pnBookingOpenMapStarted=false;
 function pnBookingStatus(day){
   return pnBookingDays.get(day)??(state.slots.some(s=>s.day===day&&s.status==='free')?'open':null);
 }
@@ -1121,15 +1167,18 @@ function pnBookingMount(){
   const caption=Object.assign(document.createElement('div'),{className:'pn-day-caption'});
   const old=day.parentElement;
   grid.before(row);caption.append(day,count);row.append(caption);
+  const meta=document.createElement('div');meta.className='pn-day-meta';
+  meta.innerHTML='<span id="pnDayWeekday"></span>';meta.append(count);caption.append(meta);
   if(old!==tab&&!old.children.length&&!old.textContent.trim())old.remove();
   row.insertAdjacentHTML('beforeend','<button type="button" id="pnDayToggle" class="pn-day-toggle"></button>');
   const pane=Object.assign(document.createElement('div'),{className:'pn-pane'});
   grid.before(pane);pane.append(grid);
   pane.insertAdjacentHTML('beforeend','<div class="pn-pages" id="pnPages" hidden><button id="pnPrev" type="button" aria-label="Предыдущие окна">‹</button><span id="pnPageLabel"></span><button id="pnNext" type="button" aria-label="Следующие окна">›</button></div>');
-  tab.insertAdjacentHTML('beforeend','<div id="pnActions" class="pn-actions"><button type="button" id="pnVoice" aria-label="Голосовая команда в боте"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></svg></button><button type="button" id="pnManual" aria-label="Ручная запись">+</button></div>');
+  tab.insertAdjacentHTML('beforeend','<div id="pnActions" class="pn-actions"><button type="button" id="pnClosedHours" aria-pressed="false" hidden>Закрытые</button><button type="button" id="pnVoice" aria-label="Голосовая команда в боте"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></svg></button><button type="button" id="pnManual" aria-label="Ручная запись">+</button></div>');
   $('pnPrev').onclick=()=>{pnBookingPage--;pnBookingPaint();};
   $('pnNext').onclick=()=>{pnBookingPage++;pnBookingPaint();};
   $('pnDayToggle').onclick=pnBookingToggle;
+  $('pnClosedHours').onclick=()=>{pnBookingShowClosed=!pnBookingShowClosed;pnBookingPage=0;pnBookingCalendar();};
   $('pnManual').onclick=pnBookingManual;
   $('pnVoice').onclick=pnBookingVoice;
   window.addEventListener('resize',pnBookingPaint);
@@ -1214,13 +1263,22 @@ function pnBookingCalendar(){
   strip.onclick=e=>{const b=e.target.closest('button[data-pn-day]');if(b)selectDay(b.dataset.pnDay);};
   strip.scrollLeft=scroll;
   const parts=pnBookingFmt.formatToParts(new Date(selected+'T12:00:00Z'));
-  $('day').innerHTML=parts.filter(p=>p.type!=='literal'||!p.value.includes(',')).map(p=>p.type==='weekday'?'<span class="pn-head-weekday">'+esc(p.value)+'</span> ':p.type==='month'?'<span class="pn-head-month">'+esc(p.value)+'</span>':esc(p.value)).join('');
+  const date=new Date(selected+'T12:00:00Z');
+  $('day').innerHTML='<span class="pn-head-number">'+esc(parts.find(p=>p.type==='day')?.value||'')+'</span> <span class="pn-head-month">'+esc(parts.find(p=>p.type==='month')?.value||'')+'</span>';
+  $('pnDayWeekday').textContent=date.toLocaleDateString('ru',{weekday:'long',timeZone:'UTC'});
   const rows=byDay.get(selected)||[],status=pnBookingStatus(selected),off=status==='closed';
-  $('count').textContent=off?'':'Свободно: '+rows.filter(([s])=>s.status==='free').length;
+  const free=rows.filter(([r])=>r.status==='free').length;
+  $('count').textContent=off?'':'Свободно: '+free;
+  const isClosed=r=>r.status==='closed'||(off&&r.status==='free');
+  const hiddenCount=rows.filter(([r])=>isClosed(r)).length;
+  const control=$('pnClosedHours');
+  control.hidden=!hiddenCount;
+  control.setAttribute('aria-pressed',String(pnBookingShowClosed));
+  control.textContent=(pnBookingShowClosed?'Скрыть закрытые':'Закрытые')+' · '+hiddenCount;
   const toggle=$('pnDayToggle');toggle.dataset.status=status||'unknown';toggle.disabled=pnBookingSaving;
   toggle.innerHTML=pnBookingSaving?'Проверяю…':off?'День закрыт<small>Открыть день</small>':status==='open'?'День открыт<small>Закрыть день</small>':'Управление днём';
-  pnBookingCards=rows.map(([s,i])=>{
-    const css=['booked','free','closed','personal'].includes(s.status)?s.status:'closed';
+  pnBookingCards=rows.filter(([s])=>pnBookingShowClosed||!isClosed(s)).map(([s,i])=>{
+    const css=isClosed(s)?'closed':['booked','free','personal'].includes(s.status)?s.status:'closed';
     const label=s.name||(s.continuation?'Продолжение визита':css==='free'&&!off?'Свободно':'Запись закрыта');
     const notes=pnBookingNotes(s);
     const inert=css==='closed'||css==='personal'||(off&&css==='free');
@@ -1233,7 +1291,7 @@ function pnBookingPaint(){
   const grid=$('grid'),pane=grid?.parentElement,pager=$('pnPages');
   if(!grid||!pane||!pager||$('tab-book').classList.contains('hidden'))return;
   pager.hidden=true;
-  grid.innerHTML=pnBookingCards.join('')||'<p class="pn-empty">На этот день пока нет окошек</p>';
+  grid.innerHTML=pnBookingCards.join('')||'<p class="pn-empty">'+(pnBookingStatus(selected)==='closed'?'В этот день нет визитов':'Пока нет доступных окон')+'</p>';
   grid.onclick=e=>{const b=e.target.closest('button[data-pn-slot]');if(b){const s=state.slots[Number(b.dataset.pnSlot)];if(s.status==='free')pnBookingManual(s.time);else slot(Number(b.dataset.pnSlot));}};
   if(pane.clientHeight<1||grid.scrollHeight<=pane.clientHeight||pnBookingCards.length<=2){pnBookingPage=0;return;}
   const limit=pane.clientHeight-33,all=[...grid.children],pages=[];
@@ -1268,6 +1326,7 @@ function calendar(){
     <div class="sb-label">${esc(s.name||(s.mine?'Ваш визит':s.status==='free'?'Свободно':'Занято'))}</div></div><span class="sb-icon">›</span></div>`:'').join('')||'<p style="grid-column:1/-1">Нет свободных окон. Выберите другую дату.</p>';
 }
 function selectDay(day){
+  if(selected!==day)pnBookingShowClosed=false;
   selected=day;pnBookingPage=0;
   track('Дата '+day);
   if(state.admin)$('fromDate').value=$('until').value=day;
