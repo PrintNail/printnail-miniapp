@@ -643,7 +643,7 @@ async function openCalendarDemo(trigger) {
   if(state?.admin!==true || trigger.disabled) return;
   trigger.disabled=true;
   try {
-    const result=await api('ownerCalendarPreview');
+    const result=await api('ownerCalendarPreview',{withSave:true});
     if(typeof result?.demoHtml!=='string' || !result.demoHtml.startsWith('<!doctype html>')) throw Error('Тестовый календарь недоступен');
     if(state?.admin!==true) return;
     const panel=document.createElement('dialog');
@@ -654,13 +654,36 @@ async function openCalendarDemo(trigger) {
     close.textContent='Закрыть тестовый календарь';
     close.style.cssText='display:block;margin:6px auto;width:calc(100% - 24px);height:42px';
     const frame=document.createElement('iframe');
-    frame.title='Тестовый календарь. Изменения не сохраняются';
+    frame.title=result.savesInTest?'Тестовый календарь. Изменения сохраняются только в тестовой таблице':'Тестовый календарь. Изменения не сохраняются';
     frame.setAttribute('sandbox','allow-scripts');
     frame.referrerPolicy='no-referrer';
     frame.style.cssText='display:block;border:0;width:100%;height:calc(100% - 54px)';
     frame.srcdoc=result.demoHtml;
     close.onclick=()=>panel.close();
-    panel.addEventListener('close',()=>panel.remove(),{once:true});
+    let saving=false;
+    panel.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
+    async function saveCalendar(event){
+      const m=event.data;
+      if(!result.savesInTest||state?.admin!==true||event.source!==frame.contentWindow||event.origin!=='null'||m?.type!=='pnCalendarSave'||saving||typeof m.id!=='string'||!Number.isSafeInteger(m.rev)||!m.days||Array.isArray(m.days)||typeof m.days!=='object')return;
+      if(!Object.keys(m.days).length||Object.keys(m.days).length>106)return;
+      const view=frame.contentWindow;
+      saving=true;close.disabled=true;
+      let r;
+      try{
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),20000);
+        try{
+          const response=await fetch(GAS_SYNC_URL,{method:'POST',body:JSON.stringify({action:'ownerCalendarTestSave',initData:tg.initData,rev:m.rev,days:m.days}),signal:controller.signal});
+          r=await response.json();
+        }finally{clearTimeout(timer);}
+      }catch(e){r={error:true};}
+      finally{
+        if(panel.open&&frame.contentWindow===view)view.postMessage({type:'pnCalendarSaved',id:m.id,result:r},'*');
+        saving=false;close.disabled=false;
+      }
+    }
+    if(result.savesInTest)window.addEventListener('message',saveCalendar);
+    panel.addEventListener('close',()=>{window.removeEventListener('message',saveCalendar);panel.remove();},{once:true});
     panel.append(close,frame);
     document.body.append(panel);
     panel.showModal();
@@ -671,7 +694,7 @@ function setupAdmin(){
   $('bottomNav').insertAdjacentHTML('beforeend','<div class="nav-item" onclick="switchTab(\'admin\',this)">Кабинет и Настройки</div>');
   $('adminArea').innerHTML=`<div class="hidden" id="tab-admin">
   <div class="card"><div class="card-title">Рабочий график</div>
-  <button id="owner-calendar-preview" class="btn btn-glass" type="button" onclick="openCalendarDemo(this)">Тестовый календарь · без сохранения</button>
+  <button id="owner-calendar-preview" class="btn btn-glass" type="button" onclick="openCalendarDemo(this)">Тестовый календарь</button>
   <p class="card-desc">Выберите период до 31 дня и отметьте дни недели. Подтверждённые визиты сохранятся.</p>
   <label>С<input type="date" id="fromDate" value="${selected}" min="${state.today}"></label>
   <label>По включительно<input type="date" id="until" value="${selected}"></label>
