@@ -639,22 +639,23 @@ function switchTab(name,el){
   window.scrollTo(0,0);
   track(name);
 }
-async function openCalendarDemo(trigger) {
+async function openCalendarDemo(trigger, readOnly=false) {
   if(state?.admin!==true || trigger.disabled) return;
   trigger.disabled=true;
   try {
-    const result=await api('ownerCalendarPreview',{withSave:true});
+    const result=await api('ownerCalendarPreview',readOnly?{withReadOnly:true}:{withSave:true});
+    if(readOnly&&result?.readOnly!==true) throw Error('График пока недоступен');
     if(typeof result?.demoHtml!=='string' || !result.demoHtml.startsWith('<!doctype html>')) throw Error('Тестовый календарь недоступен');
     if(state?.admin!==true) return;
     const panel=document.createElement('dialog');
-    panel.setAttribute('aria-label','Тестовый календарь');
+    panel.setAttribute('aria-label',readOnly?'График из таблицы':'Тестовый календарь');
     panel.style.cssText='padding:0;border:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:#19171a;color:#fff;overflow:hidden';
     const close=document.createElement('button');
     close.type='button'; close.className='btn btn-glass';
-    close.textContent='Закрыть тестовый календарь';
+    close.textContent=readOnly?'Закрыть просмотр':'Закрыть тестовый календарь';
     close.style.cssText='display:block;margin:6px auto;width:calc(100% - 24px);height:42px';
     const frame=document.createElement('iframe');
-    frame.title=result.savesInTest?'Тестовый календарь. Изменения сохраняются только в тестовой таблице':'Тестовый календарь. Изменения не сохраняются';
+    frame.title=readOnly?'График из таблицы · только просмотр':result.savesInTest?'Тестовый календарь. Изменения сохраняются только в тестовой таблице':'Тестовый календарь. Изменения не сохраняются';
     frame.setAttribute('sandbox','allow-scripts');
     frame.referrerPolicy='no-referrer';
     frame.style.cssText='display:block;border:0;width:100%;height:calc(100% - 54px)';
@@ -664,7 +665,7 @@ async function openCalendarDemo(trigger) {
     panel.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
     async function saveCalendar(event){
       const m=event.data;
-      if(!result.savesInTest||state?.admin!==true||event.source!==frame.contentWindow||event.origin!=='null'||m?.type!=='pnCalendarSave'||saving||typeof m.id!=='string'||!Number.isSafeInteger(m.rev)||!m.days||Array.isArray(m.days)||typeof m.days!=='object')return;
+      if(readOnly||!result.savesInTest||state?.admin!==true||event.source!==frame.contentWindow||event.origin!=='null'||m?.type!=='pnCalendarSave'||saving||typeof m.id!=='string'||!Number.isSafeInteger(m.rev)||!m.days||Array.isArray(m.days)||typeof m.days!=='object')return;
       if(!Object.keys(m.days).length||Object.keys(m.days).length>106)return;
       const view=frame.contentWindow;
       saving=true;close.disabled=true;
@@ -682,18 +683,19 @@ async function openCalendarDemo(trigger) {
         saving=false;close.disabled=false;
       }
     }
-    if(result.savesInTest)window.addEventListener('message',saveCalendar);
+    if(!readOnly&&result.savesInTest)window.addEventListener('message',saveCalendar);
     panel.addEventListener('close',()=>{window.removeEventListener('message',saveCalendar);panel.remove();},{once:true});
     panel.append(close,frame);
     document.body.append(panel);
     panel.showModal();
-  } catch(e){showToast('Тестовый календарь пока недоступен');}
+  } catch(e){showToast(readOnly?'График пока недоступен':'Тестовый календарь пока недоступен');}
   finally {trigger.disabled=false;}
 }
 function setupAdmin(){
   $('bottomNav').insertAdjacentHTML('beforeend','<div class="nav-item" onclick="switchTab(\'admin\',this)">Кабинет и Настройки</div>');
   $('adminArea').innerHTML=`<div class="hidden" id="tab-admin">
   <div class="card"><div class="card-title">Рабочий график</div>
+  <button id="owner-calendar-read-only" class="btn btn-glass" type="button" onclick="openCalendarDemo(this,true)">График из таблицы · просмотр</button>
   <button id="owner-calendar-preview" class="btn btn-glass" type="button" onclick="openCalendarDemo(this)">Тестовый календарь</button>
   <p class="card-desc">Выберите период до 31 дня и отметьте дни недели. Подтверждённые визиты сохранятся.</p>
   <label>С<input type="date" id="fromDate" value="${selected}" min="${state.today}"></label>
