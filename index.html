@@ -816,6 +816,18 @@ body.pn-schedule-view{overflow:hidden;overscroll-behavior:none}
 @media(max-width:350px){.pn-owner-ui.pn-schedule #tab-book{padding-inline:11px}.pn-owner-ui.pn-schedule .pn-day-caption #day{font-size:18px}.pn-owner-ui.pn-schedule #weekStrip{gap:4px}}
 @media(max-height:490px){.pn-owner-ui.pn-schedule .pn-brand{margin-bottom:6px}.pn-owner-ui.pn-schedule .pn-day-row{margin-top:7px}.pn-owner-ui.pn-schedule #weekStrip .day-chip{min-height:49px}}
 </style>
+<style id="pn-owner-open-hours">
+.pn-owner-ui #pnOpenHours .pn-hours-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.pn-owner-ui #pnOpenHours label{position:relative;display:block;margin:0}
+.pn-owner-ui #pnOpenHours input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.pn-owner-ui #pnOpenHours label span{display:grid;min-height:44px;place-items:center;background:#ffffff0a;border:1px solid #ffffff23;border-radius:10px;color:#e2d2ca;font-variant-numeric:tabular-nums}
+.pn-owner-ui #pnOpenHours input:checked+span{border-color:#d8a88f;background:#d8a88f36;color:#f5d8c8}
+.pn-owner-ui #pnOpenHours input:focus-visible+span{outline:2px solid #d8a88f;outline-offset:2px}
+.pn-owner-ui #pnOpenHours button:disabled{opacity:.55}
+.pn-owner-ui .pn-hours-note,.pn-owner-ui .pn-hours-error{font-size:13px;line-height:1.45}
+.pn-owner-ui .pn-hours-note{color:#cbb9b1}
+.pn-owner-ui .pn-hours-error{color:#e6aa98}
+</style>
 </head>
 <body>
 
@@ -1224,6 +1236,47 @@ function pnBookingApply(day,r){
   state.slots=state.slots.map(s=>s.day===day&&changes.has(s.time)&&!s.continuation&&['closed','free'].includes(s.status)?{...s,status:changes.get(s.time)==='f'?'free':'closed'}:s);
   pnBookingDays.set(day,r.work?'open':'closed');
 }
+function pnBookingChooseHours(day,read){
+  const times=[...new Set((Array.isArray(read.select)?read.select:[]).filter(t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)))].sort();
+  if(!times.length||typeof read.rev!=='string')return false;
+  pnBookingModal('Открыть · '+dateLabel(day),
+    '<p class="pn-hours-note">Отметь часы, которые клиенты смогут забронировать. Существующие визиты останутся на месте.</p>'+
+    '<form id="pnOpenHours"><div class="pn-hours-grid">'+times.map(t=>'<label><input type="checkbox" name="hours" value="'+t+'"><span>'+t+'</span></label>').join('')+'</div>'+
+    '<p id="pnHoursError" class="pn-hours-error" role="alert" hidden></p><button class="btn" type="submit" disabled>Открыть выбранные окна</button></form>');
+  const form=$('pnOpenHours'),button=form.querySelector('button[type="submit"]'),error=$('pnHoursError');
+  form.addEventListener('change',()=>{if(!pnBookingSaving)button.disabled=!form.querySelector('input:checked');});
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(state.admin!==true||selected!==day||pnBookingSaving||busy)return;
+    const picked=[...new Set(new FormData(form).getAll('hours'))].filter(t=>times.includes(t));
+    if(!picked.length)return;
+    const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+    const ordered=picked.slice().sort();
+    if(ordered.some((t,i)=>i>0&&minutes(t)-minutes(ordered[i-1])<120)){
+      error.textContent='Между началами окон должно быть минимум 2 часа.';
+      error.hidden=false;return;
+    }
+    pnBookingSaving=true;
+    const fields=[...form.querySelectorAll('input')];
+    button.disabled=true;fields.forEach(input=>input.disabled=true);
+    button.textContent='Сохраняю…';error.hidden=true;
+    try{
+      const after=await api('ownerCalendarLiveSave',{day,mode:'select',rev:read.rev,times:picked});
+      if(after.ok!==true||after.work!==true)throw Error('Не удалось подтвердить сохранение');
+      pnBookingApply(day,after);
+      pnBookingShowClosed=false;pnBookingPage=0;
+      if($('pnOpenHours')===form)hideSlotModal();
+      showToast('День открыт');
+    }catch(e){
+      error.textContent='Не удалось подтвердить сохранение. Закрой это окно и открой день заново, чтобы сверить график.';
+      error.hidden=false;button.textContent='Нужно сверить график';
+    }finally{
+      pnBookingSaving=false;
+      if(state.admin===true)pnBookingCalendar();
+    }
+  });
+  return true;
+}
 async function pnBookingToggle(){
   if(state.admin!==true||pnBookingSaving||busy)return;
   const day=selected;pnBookingSaving=true;
@@ -1233,10 +1286,11 @@ async function pnBookingToggle(){
     if(selected!==day||state.admin!==true)return;
     if(before.isOff)pnBookingDays.set(day,'closed');else if(before.canClose)pnBookingDays.set(day,'open');
     const action=before.isOff?'reopen':before.canClose?'close':null;
-    if(!action||action==='reopen'&&!before.restore?.length){
-      showToast(before.isOff?'Для этого выходного выбери часы в рабочем календаре.':'Нет свободных окон для закрытия.');
+    if(action==='reopen'&&!before.restore?.length){
+      if(!pnBookingChooseHours(day,before))showToast('На этот день нет доступных часов для открытия.');
       return;
     }
+    if(!action){showToast('Нет свободных окон для закрытия.');return;}
     if(!confirm(action==='close'?'Закрыть запись на '+dateLabel(day)+'? Визиты останутся.':'Вернуть прежние свободные окна на '+dateLabel(day)+'?'))return;
     const after=await api('ownerCalendarLiveSave',{day,mode:action,rev:before.rev});
     if(after.ok!==true)throw Error('Не удалось подтвердить сохранение');
