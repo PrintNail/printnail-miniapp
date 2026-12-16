@@ -639,6 +639,75 @@ function switchTab(name,el){
   window.scrollTo(0,0);
   track(name);
 }
+function pnCalendarDayControls(){
+  const surface=document.getElementById('surface');
+  if(!surface)return;
+  const badge=document.querySelector('.badge'),title=document.querySelector('h1'),notes=document.querySelector('.note');
+  if(badge)badge.textContent='РАБОЧИЙ ГРАФИК';
+  if(title)title.textContent='Рабочий календарь';
+  if(notes)notes.textContent='Нажми дату, чтобы открыть или закрыть день. Визиты сохранятся.';
+  const card=document.createElement('section');
+  card.style.cssText='border:1px solid #645047;border-radius:16px;background:#261f1c;margin:12px 0;padding:14px;display:none';
+  card.setAttribute('aria-live','polite');
+  surface.before(card);
+  let sequence=0, pending=null, current=null, working=false;
+  function button(text,act){
+    const b=document.createElement('button');b.textContent=text;b.type='button';
+    b.style.cssText='padding:8px 12px;margin:4px 5px 4px 0;border:1px solid #97725f;border-radius:10px;background:#342822;color:#f4dbc9';
+    b.onclick=act;card.append(b);return b;
+  }
+  function line(t){
+    const el=document.createElement('p');el.textContent=t;el.style.margin='6px 0';card.append(el);return el;
+  }
+  function request(day,data){
+    const req=String(++sequence);pending={req,day,data}; working=Boolean(data);
+    card.style.display='block';card.replaceChildren();line(working?'Сохраняю…':'Проверяю окна…');
+    parent.postMessage({type:'pnLiveDay',id:req,day,data},'*');
+  }
+  surface.addEventListener('click',e=>{
+    const key=e.target.closest?.('button[data-date]')?.dataset.date;
+    if(!key||key<payload.today)return;
+    e.stopImmediatePropagation();e.preventDefault();
+    if(working)return;
+    current=key;
+    marks=new Set([key]);render();
+    request(key);
+    card.scrollIntoView({block:'nearest'});
+  },true);
+  window.addEventListener('message',e=>{
+    const msg=e.data;
+    if(e.source!==parent||msg?.type!=='pnLiveDayResult'||msg.id!==pending?.req)return;
+    const {day,data}=pending;
+    pending=null;working=false;card.replaceChildren();
+    const r=msg.result||{};
+    line(parse(day).toLocaleDateString('ru',{day:'numeric',month:'long',weekday:'long'}));
+    if(r.error){line(r.error);button('Сверить заново',()=>request(day));return;}
+    if(data){
+      const selected=payload.days[day];
+      if(selected){selected.w=r.work;selected.a=selected.a.map(([t,z])=>[t,r.times.includes(t)?(r.work?'f':'x'):z]);render();}
+      line(r.work?'День открыт. Окна: '+r.times.join(', '):'Выходной сохранён. Визиты остались.');
+      button('Готово',()=>{card.style.display='none';});return;
+    }
+    const send=(mode,times)=>request(day,{mode,rev:r.rev,times});
+    if(r.canClose){
+      line('Закроются только свободные окна: '+r.close.join(', ')+'.');
+      button('Сохранить выходной',()=>send('close'));
+    }else if(r.isOff&&r.hasBackup&&r.restore.length){
+      line('Вернутся окна: '+r.restore.join(', ')+'.');
+      button('Снова сделать рабочим',()=>send('reopen'));
+    }else if(r.isOff&&!r.hasBackup&&r.select.length){
+      line('Старые часы неизвестны. Выбери, какие открыть.');
+      const picks=new Set(), save=()=>send('select',[...picks]);
+      for(const t of r.select){
+        const b=button(t,()=>{picks.has(t)?picks.delete(t):picks.add(t);b.setAttribute('aria-pressed',String(picks.has(t)));b.style.background=picks.has(t)?'#735542':'#342822';commit.disabled=!picks.size;});
+        b.setAttribute('aria-pressed','false');
+      }
+      const commit=button('Открыть выбранные окна',save);commit.disabled=true;
+    }else line('Нет окон, которые можно безопасно изменить.');
+    button('Две недели',()=>{card.style.display='none';if(level===0)zoom(1,parse(day));if(level===1)zoom(1,parse(day));else{anchor=parse(day);render();}});
+    button('Отмена',()=>{card.style.display='none';});
+  });
+}
 async function openWorkSchedule(trigger, readOnly=true, previousPanel=null) {
   if(state?.admin!==true || trigger.disabled) return;
   trigger.disabled=true;
@@ -664,11 +733,12 @@ async function openWorkSchedule(trigger, readOnly=true, previousPanel=null) {
     close.style.cssText='width:auto;margin:0;min-height:42px;padding:5px 12px';
     bar.append(mode,close);
     const frame=document.createElement('iframe');
-    frame.title=readOnly?'График из таблицы · только просмотр':result.savesInTest?'Тестовый календарь. Изменения сохраняются только в тестовой таблице':'Тестовый календарь. Изменения не сохраняются';
+    const canEdit=readOnly&&result.liveEdit===true;
+    frame.title=readOnly?(canEdit?'Рабочий календарь':'График из таблицы · только просмотр'):result.savesInTest?'Тестовый календарь. Изменения сохраняются только в тестовой таблице':'Тестовый календарь. Изменения не сохраняются';
     frame.setAttribute('sandbox','allow-scripts');
     frame.referrerPolicy='no-referrer';
     frame.style.cssText='display:block;border:0;width:100%;height:calc(100% - 54px)';
-    frame.srcdoc=result.demoHtml;
+    frame.srcdoc=result.demoHtml+(canEdit?'<scr'+'ipt>('+pnCalendarDayControls.toString()+')()</scr'+'ipt>':'');
     close.onclick=()=>panel.close();
     mode.onclick=()=>{if(readOnly||confirm('Вернуться к рабочему графику? Несохранённые правки в пробном режиме сбросятся.'))openWorkSchedule(mode,!readOnly,panel);};
     let saving=false;
@@ -693,8 +763,29 @@ async function openWorkSchedule(trigger, readOnly=true, previousPanel=null) {
         saving=false;close.disabled=false;mode.disabled=false;
       }
     }
+    async function editLiveDay(event){
+      const m=event.data;
+      if(!canEdit||saving||!panel.open||state?.admin!==true||event.source!==frame.contentWindow||event.origin!=='null'||m?.type!=='pnLiveDay'||typeof m.id!=='string'||!/^[0-9]{1,10}$/.test(m.id)||typeof m.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(m.day))return;
+      const data=m.data;
+      if(data && (!['close','reopen','select'].includes(data.mode)||typeof data.rev!=='string'||data.rev.length>60||data.times!==undefined&&(!Array.isArray(data.times)||data.times.length>20||data.times.some(t=>typeof t!=='string'||!/^\d\d:\d\d$/.test(t)))))return;
+      const view=frame.contentWindow;
+      if(data){saving=true;close.disabled=true;mode.disabled=true;}
+      let r;
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),30000);
+      try{
+        const response=await fetch(GAS_SYNC_URL,{method:'POST',body:JSON.stringify({action:data?'ownerCalendarLiveSave':'ownerCalendarLiveDay',initData:tg.initData,day:m.day,mode:data?.mode,rev:data?.rev,times:data?.times}),signal:controller.signal});
+        r=await response.json();
+      }catch(e){r={error:data?'Не удалось подтвердить сохранение. Сверь день заново.':'Не удалось сверить окна. Попробуй ещё раз.'};}
+      finally{
+        clearTimeout(timer);
+        if(data){saving=false;close.disabled=false;mode.disabled=false;}
+        if(panel.open&&frame.contentWindow===view)view.postMessage({type:'pnLiveDayResult',id:m.id,result:r},'*');
+      }
+    }
+    if(canEdit)window.addEventListener('message',editLiveDay);
     if(!readOnly&&result.savesInTest)window.addEventListener('message',saveCalendar);
-    panel.addEventListener('close',()=>{window.removeEventListener('message',saveCalendar);panel.remove();},{once:true});
+    panel.addEventListener('close',()=>{window.removeEventListener('message',saveCalendar);window.removeEventListener('message',editLiveDay);panel.remove();},{once:true});
     panel.append(bar,frame);
     document.body.append(panel);
     panel.showModal();
