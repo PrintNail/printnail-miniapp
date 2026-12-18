@@ -890,6 +890,16 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 #cabSupport #logs{max-height:42vh;overflow-y:auto;font-size:12px;margin-top:10px}
 @media(max-width:365px){#tab-admin summary,#tab-admin #priceGo{padding:9px 11px;gap:8px;font-size:14px}.cabQuick button{padding:12px 9px}.cabTitle h1{font-size:25px}}
 #tab-admin details:not([open])>.cabBody{display:none}
+body.cabViewport{overflow:hidden;overscroll-behavior:none}
+.cabActive #tab-admin:not(.hidden){position:fixed;inset:max(6px,env(safe-area-inset-top,0px)) 0 calc(64px + env(safe-area-inset-bottom,0px));width:min(448px,100%);margin-inline:auto;padding:8px 16px 4px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.cabActive .cabTitle{flex:none;min-height:44px;margin-bottom:8px}
+.cabScroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px 8px;scroll-padding:8px}
+.cabActive .cabQuick button{min-height:74px;gap:8px;padding:11px 12px}
+.cabActive #tab-admin h2{margin-top:14px}
+.cabActive #tab-admin summary,.cabActive #tab-admin #priceGo{min-height:46px}
+#tab-admin #pn-other-schedule{margin:8px 0 0;border-top:1px solid #ffffff12}
+#tab-admin #pn-other-schedule .cabBody{padding-inline:0}
+
 </style>
 <section id="gate" class="card"><div class="brand">Printnail.by</div>
 <p id="hint">Откройте запись в Telegram</p>
@@ -1020,8 +1030,12 @@ function switchTab(name,el){
   pnBookingTab(name);
   if(state?.admin===true){
     $('application').classList.toggle('cabActive',name==='admin');
+    document.body.classList.toggle('cabViewport',name==='admin');
     if(name==='admin')pnUpcoming();
-    else for(const p of $('tab-admin').querySelectorAll('.cabGroup > details,#cabSupport'))p.open=false;
+    else {
+      $('tab-admin').querySelector('.cabScroll').scrollTop=0;
+      for(const p of $('tab-admin').querySelectorAll('.cabGroup > details,#cabSupport,#pn-other-schedule'))p.open=false;
+    }
   }
   track(name);
 }
@@ -1140,16 +1154,32 @@ async function openWorkSchedule(trigger, readOnly=true, previousPanel=null) {
 function setupAdmin(){
   $('bottomNav').insertAdjacentHTML('beforeend','<div class="nav-item" onclick="switchTab(\'admin\',this)">Кабинет и Настройки</div>');
   $('adminArea').innerHTML=`<div class="hidden" id="tab-admin">
-  <div class="cabTitle"><h1>Кабинет</h1><button type="button" id="lockOwner" class="hidden">Заблокировать</button></div>
+  <div class="cabTitle"><h1>Кабинет</h1><button type="button" id="lockOwner" class="hidden">Закрыть личный раздел</button></div>
+  <div class="cabScroll">
   <div class="cabQuick">
-   <button id="owner-work-schedule" type="button" onclick="openWorkSchedule(this)"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 15h3m3 0h2"/></svg>Календарь</button>
+   <button id="owner-work-schedule" type="button" onclick="openWorkSchedule(this)"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 15h3m3 0h2"/></svg>Рабочий график</button></button>
    <button type="button" id="checkPay">Проверить оплаты</button>
   </div>
   <p id="payResult" role="status"></p>
   <h2>Расписание</h2>
   <div class="cabGroup">
    <details id="cabUpcoming"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 20a7 6 0 0 1 14 0m0-9 1.5 1.5L22 10"/></svg>Ближайшие визиты<span id="cabCount"></span></summary><div id="agenda" class="cabBody"></div></details>
-     <details id="pn-other-schedule"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v18m8-18v18m8-18v18M2 8h4v4H2ZM10 14h4v4h-4ZM18 6h4v4h-4Z"/></svg>Часы и шаблоны</summary><div class="cabBody">
+   <details id="cabDeadline"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2"/></svg>Закрытие записи<span id="cabMinutes"></span></summary>
+    <div class="cabBody"><form id="cabBuffer"><label>За сколько минут до визита закрывать онлайн-запись<input type="number" inputmode="numeric" id="buffer" min="0" max="1440" step="1" required value="${state.studio.buffer_minutes??90}"></label>
+    <button class="btn">Сохранить интервал</button></form></div>
+   </details>
+  </div>
+  <h2>Настройки</h2>
+  <div class="cabGroup">
+   <button type="button" id="priceGo"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h9l8 8-9 9-8-8ZM10 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>Прайс и адрес</button>
+   <details id="cabPrivacy"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5q0 6 8 10 8-4 8-10V6ZM9 12l2 2 4-4"/></svg>Безопасность<span id="cabAuth">Пароль</span></summary>
+    <div class="cabBody"><p class="card-desc">Защита для «Моих дел» и проверки оплат. На запись клиентов не влияет.</p><p class="card-desc" id="faceNote" role="status"></p><button type="button" id="faceToggle" class="btn btn-glass" hidden></button></div>
+   </details>
+  </div>
+  <details id="cabSupport"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h5l2-4 4 8 2-4h5"/></svg>Диагностика</summary>
+   <div class="cabBody"><p class="card-desc">Журнал содержит данные о действиях пользователей. Открывай его только для проверки ошибок.</p>
+   <button class="btn btn-glass" onclick="logs()">Последние 150 событий</button><div id="logs"></div>
+   <details id="pn-other-schedule"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v18m8-18v18m8-18v18M2 8h4v4H2ZM10 14h4v4h-4ZM18 6h4v4h-4Z"/></svg>Массовая настройка · резерв</summary><div class="cabBody">
   <p class="card-desc">Выберите период до 31 дня и отметьте дни недели. Подтверждённые визиты сохранятся.</p>
   <label>С<input type="date" id="fromDate" value="${selected}" min="${state.today}"></label>
   <label>По включительно<input type="date" id="until" value="${selected}"></label>
@@ -1161,33 +1191,25 @@ function setupAdmin(){
   <details><summary>Отдельное окно</summary>
   <input type="time" id="extra" value="12:00">
   <button class="btn" onclick="schedule('add')">Добавить окно</button>
-  <button class="btn btn-glass" onclick="schedule('remove')">Убрать окно</button></details></div></details>
-
-   <details id="cabDeadline"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2"/></svg>Закрытие записи<span id="cabMinutes"></span></summary>
-    <div class="cabBody"><form id="cabBuffer"><label>За сколько минут до визита закрывать онлайн-запись<input type="number" inputmode="numeric" id="buffer" min="0" max="1440" step="1" required value="${state.studio.buffer_minutes??90}"></label>
-    <button class="btn">Сохранить интервал</button></form></div>
-   </details>
-  </div>
-  <h2>Настройки</h2>
-  <div class="cabGroup">
-   <button type="button" id="priceGo"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h9l8 8-9 9-8-8ZM10 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>Прайс и адрес</button>
-   <details id="cabPrivacy"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5q0 6 8 10 8-4 8-10V6ZM9 12l2 2 4-4"/></svg>Безопасность<span id="cabAuth">Пароль</span></summary>
-    <div class="cabBody"><p class="card-desc" id="faceNote" role="status"></p><button type="button" id="faceToggle" class="btn btn-glass" hidden></button></div>
-   </details>
-  </div>
-  <details id="cabSupport"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h5l2-4 4 8 2-4h5"/></svg>Диагностика</summary>
-   <div class="cabBody"><p class="card-desc">Журнал содержит данные о действиях пользователей. Открывай его только для проверки ошибок.</p>
-   <button class="btn btn-glass" onclick="logs()">Последние 150 событий</button><div id="logs"></div></div>
+  <button class="btn btn-glass" onclick="schedule('remove')">Убрать окно</button></details></div></details></div>
   </details>
-  </div>`;
+  </div></div>`;
   $('cabBuffer').onsubmit=e=>{e.preventDefault();update('settings',{buffer:Number($('buffer').value)})};
   const panels=Array.from($('tab-admin').querySelectorAll('.cabGroup > details,#cabSupport'));
   for(const panel of panels)panel.addEventListener('toggle',()=>{
     if(panel.open){
       for(const other of panels)if(other!==panel)other.open=false;
       if(panel.id==='cabUpcoming')pnUpcoming();
-      requestAnimationFrame(()=>{if(panel.open)panel.querySelector('summary').scrollIntoView({block:'nearest'})});
-    }else if(panel.id==='cabSupport')$('logs').textContent='';
+      requestAnimationFrame(()=>{
+        if(!panel.open)return;
+        const scroller=panel.closest('.cabScroll'),target=panel.querySelector('summary');
+        const a=scroller.getBoundingClientRect(),b=target.getBoundingClientRect();
+        if(b.bottom>a.bottom)scroller.scrollTop+=b.bottom-a.bottom+8;
+      });
+    }else if(panel.id==='cabSupport'){
+      $('logs').textContent='';
+      $('pn-other-schedule').open=false;
+    }
   });
   $('fromDate').onchange=()=>{$('until').value=$('fromDate').value};
 }
