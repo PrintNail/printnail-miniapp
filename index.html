@@ -842,6 +842,16 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .nav-item{min-width:0} .btn{margin-top:6px}
 </style>
 <style>#tab-supplies{max-width:600px;margin:auto;padding:8px 4px 115px;color:#f8ede7}#tab-supplies button:not(.btn){color:inherit;background:none;border:0;font:inherit;text-align:left;cursor:pointer;min-height:44px}.tHead,.task,.filters{display:flex;align-items:center}.tHead{font-size:27px;justify-content:space-between}#tab-supplies #addTask{background:#dfad92;border-radius:50%;width:44px;text-align:center;color:#261914}.filters{flex-wrap:wrap;margin:15px 0;gap:3px}#tab-supplies .filters button{padding:6px 9px;font-size:14px;color:#cec1bb}#tab-supplies button[aria-pressed=true]{background:#44342e;color:#ffdac1;border-radius:15px}.task{border-bottom:1px solid #ffffff16;padding:6px 0}.task button[data-edit]{flex:1;overflow-wrap:anywhere}.task span,#tab-supplies .box{color:#dba98e}#tab-supplies .box{width:42px;font-size:26px}#tab-supplies small{display:block;color:#bfb5b3;font-size:13px;margin-top:4px;line-height:1.45}#tab-supplies h3{font-size:17px;margin:22px 0 4px}#tab-supplies h3:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;background:var(--dot)}#tab-supplies summary{padding:14px 0;color:#bfb4ad}#tab-supplies .brief{color:#e9baa1;padding:0}#taskForm select{display:block;width:100%;padding:10px;background:#222;color:white;font-size:16px;border-radius:10px}#modalBody [data-pn-private] select{background:#27252a;color:white;font-size:16px;width:100%;padding:12px;border-radius:12px}.pn-owner-ui #tab-admin,.pn-owner-ui #tab-info{padding-bottom:115px}#priceGo{margin-bottom:16px}#tab-supplies .filters{gap:2px}#tab-supplies .filters button{padding:5px 7px}.pay{border:0;margin:14px 0;color:#edc2ab}.pay div{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center}.pay input{margin:0;min-width:0}.pay select{min-width:0}.pay input:disabled{opacity:.3}#payTotal{white-space:pre-line;line-height:1.7}
+.pn-personal-view .header{display:none}
+#tab-supplies .pnDayTop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;margin:8px 0 14px}
+#tab-supplies .pnDayTop h1{margin:0;font-size:clamp(23px,6vw,29px);font-weight:600;letter-spacing:-.025em}
+#tab-supplies .pnMonthTag{width:auto;max-width:155px;padding:7px 10px;border:1px solid #dba98e55!important;border-radius:12px;background:#dba98e0d!important;color:#f4dfd3!important}
+#tab-supplies .pnMonthTag span{font-size:12px;display:block;line-height:1.25}
+#tab-supplies .pnMonthTag small{font-size:11px;margin-top:3px}
+#modalBody .pnMonthList{list-style:none;margin:10px 0 16px;padding:0}
+#modalBody .pnMonthList li{border-bottom:1px solid #ffffff16;padding:9px 0}
+#modalBody .pnMonthList strong{display:block;font-size:15px}
+#modalBody .pnMonthList small{display:block;color:#c9b9b2;margin-top:4px}
 #tab-supplies .pnDayLabel{margin:2px 0 15px;color:#c3aaa0;font-size:13px}
 #tab-supplies .pnTodayBlock{margin:0 0 10px;padding:0 12px 7px;border:1px solid #dba98e36;border-radius:16px;background:#dba98e08}
 #tab-supplies .pnBlockHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1074,6 +1084,7 @@ function switchTab(name,el){
   for(const item of document.querySelectorAll('.nav-item'))item.classList.toggle('active',item===el);
   window.scrollTo(0,0);
   pnBookingTab(name);
+  $('application').classList.toggle('pn-personal-view',state?.admin===true&&name==='supplies');
   if(state?.admin===true){
     $('application').classList.toggle('cabActive',name==='admin');
     document.body.classList.toggle('cabViewport',name==='admin');
@@ -1983,6 +1994,21 @@ function installOwnerTools(){
   const due=active.filter(i=>i.date?i.date<=today:i.p===0);
   return {todos:due.filter(i=>i.c!==payCat),bills:due.filter(i=>i.c===payCat),later:active.filter(i=>!due.includes(i))};
  }
+ function monthBills(items,today){
+  const month=today.slice(0,7);
+  return items.filter(i=>i.c===payCat&&i.date&&(i.date.slice(0,7)===month||(!i.done&&i.date<month))).sort((a,b)=>a.date.localeCompare(b.date));
+ }
+ function showMonthBills(today){
+  if(!secret)return;
+  const rows=monthBills(items,today);
+  const monthName=new Intl.DateTimeFormat('ru-RU',{month:'long',timeZone:'UTC'}).format(new Date(today+'T12:00:00Z'));
+  const label=monthName.charAt(0).toUpperCase()+monthName.slice(1);
+  openPrivate('Платежи · '+label,`
+   <p class="card-desc">Здесь платежи на этот месяц и неоплаченные с прошлых месяцев. Отмечай оплату в списке дел.</p>
+   ${rows.length?'<ul class="pnMonthList">'+rows.map(i=>'<li><strong>'+esc(i.name)+'</strong><small>'+esc([i.date.split('-').slice(1).reverse().join('.'),i.done?'Оплачено':i.date<today?'Просрочено':i.date===today?'Сегодня':'К оплате',i.note].filter(Boolean).join(' · '))+'</small></li>').join('')+'</ul>':'<p>Пока нет платежей с датой.</p>'}
+   <button type="button" class="btn" id="pnMonthAdd">Добавить платёж</button>`);
+  $('pnMonthAdd').onclick=()=>edit(-1,payCat,today);
+ }
  function draw(){
   if(!secret)return;
   const rows=items.map((i,id)=>({...i,id})).filter(i=>filter<0||i.c===filter);
@@ -1991,8 +2017,10 @@ function installOwnerTools(){
   const {todos,bills,later}=dayPlan(rows,today);
   const row=i=>`<div class="task"><button class="box" aria-label="${i.done?'Вернуть':'Выполнить'} ${esc(i.name)}" data-tick="${i.id}">${i.done?'✓':'□'}</button><button data-edit="${i.id}">${esc(i.name)}<small>${!i.done&&i.date&&i.date<today?'<span class="pnWhen">Просрочено · </span>':''}${esc([cats[i.c],i.note,i.date&&i.date.split('-').reverse().join('.')].filter(Boolean).join(' · '))}</small></button><span>›</span></div>`;
   const todayBlock=(title,list,cat,empty)=>`<section class="pnTodayBlock"><div class="pnBlockHead"><h2>${title}<span>${list.length}</span></h2><button type="button" data-quick="${cat}">${cat===payCat?"+ Платёж":"+ Дело"}</button></div>${list.length?list.map(row).join(""):"<p>"+empty+"</p>"}</section>`;
-  tab.innerHTML=`<div class="tHead"><strong>Мои дела</strong><button id="addTask" aria-label="Добавить дело">＋</button></div>
-  <p class="pnDayLabel">Сегодня · ${esc(new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",weekday:"long",timeZone:"UTC"}).format(new Date(today+"T12:00:00Z")))}</p>
+  const month=monthBills(items,today),left=month.filter(i=>!i.done).length;
+  tab.innerHTML=`<div class="pnDayTop"><div><h1>Мои дела</h1>
+  <p class="pnDayLabel">Сегодня · ${esc(new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",weekday:"long",timeZone:"UTC"}).format(new Date(today+"T12:00:00Z")))}</p> </div>
+  <button type="button" id="pnMonthOpen" class="pnMonthTag"><span>Платежи месяца</span><small>${left?`К оплате: ${left}`:month.length?"Всё оплачено":"Пока нет платежей"}</small></button></div>
   <div class="filters">${['Все',...cats].map((s,j)=>'<button aria-pressed="'+(filter===j-1)+'" data-filter="'+(j-1)+'">'+s+'</button>').join('')}</div>
   ${filter!==payCat?todayBlock("Что сделать",todos,filter>=0?filter:3,"На сегодня задач нет."): ""}
   ${filter<0||filter===payCat?todayBlock("Что оплатить",bills,payCat,"На сегодня платежей нет."): ""}
@@ -2001,7 +2029,7 @@ function installOwnerTools(){
   <button class="brief" id="brief">Утренняя сводка · ${briefing(items).length} ›</button>
   ${upgraded()?'<details><summary>Напоминания в Telegram</summary><small>Бот получит только даты и количество срочных дел с этого устройства. Список заменит прошлые напоминания о делах. Уведомления приходят с утренней сводкой бота.</small><button id="dueSwitch" class="brief"></button> <button id="dueRefresh" class="brief">Обновить</button><small id="syncNotice" role="status"></small></details>':'<small>Сводка доступна здесь. Отправка в бот пока не подключена.</small>'}
   <small>Дела и итоги дня хранятся только на этом устройстве.</small><button class="brief" id="lockTask">Заблокировать</button>`;
-  $('addTask').onclick=()=>edit(-1);
+  $('pnMonthOpen').onclick=()=>showMonthBills(today);
   $('brief').onclick=()=>openPrivate('На сегодня',briefing(items).map(i=>'<p>• '+esc(i.name)+' '+esc(i.note)+'</p>').join('')||'Всё сделано');
   $('lockTask').onclick=()=>lock();
   if($('dueSwitch')){
