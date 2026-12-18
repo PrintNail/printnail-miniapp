@@ -1036,6 +1036,14 @@ body.cabViewport{overflow:hidden;overscroll-behavior:none}
   }
 const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;
+function pnTouchFeedback(kind){
+  try{
+    if(!tg?.initData||tg.isVersionAtLeast?.('6.1')===false)return;
+    const haptics=tg.HapticFeedback;
+    if(kind==='selection')haptics?.selectionChanged?.();
+    if(kind==='booked')haptics?.notificationOccurred?.('success');
+  }catch(_){/* Haptics supplement, never interrupt, the action. */}
+}
 let state,masterRow,selected,busy=false;
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const dateLabel=d=>new Date(d).toLocaleDateString('ru',{day:'numeric',month:'long',weekday:'short',timeZone:'UTC'});
@@ -1443,7 +1451,10 @@ function pnBookingManual(time){
   if(state.admin!==true)return;
   const day=selected;
   pnBookingModal('Ручная запись · '+dateLabel(day),'<form id="pnManualForm"><label>Время<input name="time" type="time" required></label><label>Имя клиента<input name="name" maxlength="80" required></label><label>Длительность<select name="hours"><option value="2">2 часа</option><option value="4">4 часа</option></select></label><button class="btn" type="submit">Подготовить команду</button></form><div hidden id="pnCommandBox"><p>Эта команда ещё не отправлена. Проверь её и вставь в чат «Принта».</p><textarea class="pn-command" aria-label="Команда для бота" id="pnCommand" readonly></textarea><button type="button" id="pnCopyCommand" class="btn btn-glass">Скопировать</button><button type="button" id="pnManualBot" class="btn">Открыть чат бота</button></div>');
-  if(typeof time==='string')$('pnManualForm').elements.namedItem('time').value=time;
+  if(typeof time==='string'){
+    $('pnManualForm').elements.namedItem('time').value=time;
+    pnTouchFeedback('selection');
+  }
   $('pnManualForm').onsubmit=e=>{
     e.preventDefault();const f=new FormData(e.currentTarget);
     const t=String(f.get('time')||''),n=String(f.get('name')||'').trim().replace(/\s+/g,' '),h=f.get('hours');
@@ -1609,7 +1620,7 @@ function calendar(){
     <div class="sb-label">${esc(s.name||(s.mine?'Ваш визит':s.status==='free'?'Свободно':'Занято'))}</div></div><span class="sb-icon">›</span></div>`:'').join('')||'<p style="grid-column:1/-1">Нет свободных окон. Выберите другую дату.</p>';
 }
 function selectDay(day){
-  if(selected!==day)pnBookingShowClosed=false;
+  if(selected!==day){pnBookingShowClosed=false;pnTouchFeedback('selection');}
   selected=day;pnBookingPage=0;
   track('Дата '+day);
   if(state.admin)$('fromDate').value=$('until').value=day;
@@ -1621,6 +1632,7 @@ function hideSlotModal(){
 }
 function slot(i){
   const s=state.slots[i],c=s.contact||{};
+  if(s.status==='free')pnTouchFeedback('selection');
   track('Окно '+s.day+' '+s.time);
   $('modalTitle').textContent=dateLabel(s.day)+' · '+s.time;
   $('modalBody').innerHTML=s.status==='free'?
@@ -1647,6 +1659,7 @@ async function update(action,data){
     if(action==='book')$('guestNotes').value='';
     render();
     showToast(state.warning||({book:'Вы записаны 🤍',cancel:'Запись отменена'}[action]||'Сохранено'));
+    if(action==='book'&&!state.warning)pnTouchFeedback('booked');
   }catch(e){alert(e.message);track(action+' '+e.message,true)}
   finally{busy=false}
 }
