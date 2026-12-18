@@ -841,6 +841,19 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 #weekdays input{width:auto;display:block;margin:6px auto}
 .nav-item{min-width:0} .btn{margin-top:6px}
 </style>
+<style>#tab-supplies{max-width:600px;margin:auto;padding:8px 4px 115px;color:#f8ede7}#tab-supplies button:not(.btn){color:inherit;background:none;border:0;font:inherit;text-align:left;cursor:pointer;min-height:44px}.tHead,.task,.filters{display:flex;align-items:center}.tHead{font-size:27px;justify-content:space-between}#tab-supplies #addTask{background:#dfad92;border-radius:50%;width:44px;text-align:center;color:#261914}.filters{flex-wrap:wrap;margin:15px 0;gap:3px}#tab-supplies .filters button{padding:6px 9px;font-size:14px;color:#cec1bb}#tab-supplies button[aria-pressed=true]{background:#44342e;color:#ffdac1;border-radius:15px}.task{border-bottom:1px solid #ffffff16;padding:6px 0}.task button[data-edit]{flex:1;overflow-wrap:anywhere}.task span,#tab-supplies .box{color:#dba98e}#tab-supplies .box{width:42px;font-size:26px}#tab-supplies small{display:block;color:#bfb5b3;font-size:13px;margin-top:4px;line-height:1.45}#tab-supplies h3{font-size:17px;margin:22px 0 4px}#tab-supplies h3:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;background:var(--dot)}#tab-supplies summary{padding:14px 0;color:#bfb4ad}#tab-supplies .brief{color:#e9baa1;padding:0}#taskForm select{display:block;width:100%;padding:10px;background:#222;color:white;font-size:16px;border-radius:10px}#modalBody [data-pn-private] select{background:#27252a;color:white;font-size:16px;width:100%;padding:12px;border-radius:12px}.pn-owner-ui #tab-admin,.pn-owner-ui #tab-info{padding-bottom:115px}#priceGo{margin-bottom:16px}#tab-supplies .filters{gap:2px}#tab-supplies .filters button{padding:5px 7px}.pay{border:0;margin:14px 0;color:#edc2ab}.pay div{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center}.pay input{margin:0;min-width:0}.pay select{min-width:0}.pay input:disabled{opacity:.3}#payTotal{white-space:pre-line;line-height:1.7}
+#payResult{white-space:pre-line}
+#profileControls,#backCab{margin-bottom:12px}
+.pnPrice{border:1px solid #ffffff19;border-radius:16px;min-width:0;margin:16px 0;padding:14px}
+#profileEdit input,#modalBody [data-pn-private] input{font-size:16px;max-width:100%}
+#modalBody [data-pn-private],#tab-supplies .task button{overflow-wrap:anywhere}
+#modalBody [data-pn-private] fieldset{min-width:0;padding:0}
+#modalBody [data-pn-private] legend{padding-bottom:6px;word-break:break-word}
+#modalBody [data-pn-private] .pay div{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+#tab-supplies .task button[data-edit]{min-width:0}
+#tab-supplies #lockTask,#tab-supplies #dueSwitch{margin-right:12px}
+#passError,#profileMsg{color:#f4b993}
+</style>
 <section id="gate" class="card"><div class="brand">Printnail.by</div>
 <p id="hint">Откройте запись в Telegram</p>
 <a class="btn" href="https://t.me/printnail_by_bot">Перейти в @printnail_by_bot</a></section>
@@ -1386,7 +1399,10 @@ function selectDay(day){
   if(state.admin)$('fromDate').value=$('until').value=day;
   calendar();
 }
-function hideSlotModal(){$('slotModal').classList.add('hidden')}
+function hideSlotModal(){
+  $('slotModal').classList.add('hidden');
+  if($('modalBody').querySelector('[data-pn-private]'))$('modalBody').replaceChildren();
+}
 function slot(i){
   const s=state.slots[i],c=s.contact||{};
   track('Окно '+s.day+' '+s.time);
@@ -1455,6 +1471,315 @@ async function openPrintnail(){
     clearTimeout(timer);
   }
 }
+// Owner workspace. Private records are never included in API calls or event logs.
+function installOwnerTools(){
+ if(state?.admin!==true)return;
+ const cats=['Расходники','Личное','Оплаты','Задачи'],periods=['Срочно','В ближайшие дни','Позже'];
+ const nav=$('bottomNav').children[1],admin=nav.nextElementSibling;
+ if(!admin||!$('tab-admin')||!$('tab-info')||!$('modalBody'))return;
+ const tab=document.createElement('section');
+ tab.id='tab-supplies';tab.className='hidden';$('adminArea').before(tab);
+ $('tab-admin').insertAdjacentHTML('afterbegin','<button id="priceGo" class="btn btn-glass">Прайс и адрес ›</button>');
+ $('tab-info').insertAdjacentHTML('afterbegin','<button id="backCab" class="btn btn-glass">‹ Кабинет</button><div id="profileControls"></div>');
+ $('priceGo').onclick=()=>switchTab('info',admin);
+ $('backCab').onclick=()=>switchTab('admin',admin);
+ $('tab-admin').querySelector('.card').insertAdjacentHTML('afterend',
+ '<div class="card"><div class="card-title">Итоги дня</div><p id="payResult" class="card-desc"></p><button id="checkPay" class="btn">Проверить оплаты</button><button class="btn btn-glass hidden" id="lockOwner">Заблокировать личные данные</button></div>');
+ const key='pn.owner.v1.'+String(tg.initDataUnsafe?.user?.id||'master');
+ const dateIn=(n=0)=>{
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  return new Date(Date.parse(today+'T00:00:00Z')+86400000*n).toISOString().slice(0,10);
+ };
+ const dueGroup=i=>i.date?i.date<=dateIn()?0:i.date<=dateIn(6)?1:2:i.p;
+ const briefing=a=>a.filter(i=>!i.done&&dueGroup(i)===0);
+ let filter=-1,items=[],days={},secret=null,raw=null,salt=null,version=0,saving=false,idle,activeTab='tasks',recent=[];
+ const rand=n=>crypto.getRandomValues(new Uint8Array(n));
+ function encode(a){let s='';for(const b of new Uint8Array(a))s+=String.fromCharCode(b);return btoa(s)}
+ const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ async function derive(pass,bytes){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:bytes},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ }
+ function touch(){
+  clearTimeout(idle);
+  if(secret)idle=setTimeout(()=>lock(),300000);
+ }
+ function lock(msg){
+  version++;secret=null;raw=null;salt=null;items=[];days={};recent=[];filter=-1;clearTimeout(idle);
+  if($('modalBody').querySelector('[data-pn-private]')){
+   hideSlotModal();$('modalBody').replaceChildren();$('modalTitle').textContent='';
+  }
+  $('payResult').textContent='Наличные и карта отдельно. Суммы видны после разблокировки.';
+  $('lockOwner').classList.add('hidden');
+  $('checkPay').disabled=false;$('checkPay').textContent='Проверить оплаты';
+  tab.innerHTML='<div class="card"><div class="card-title">Мои дела</div><p class="card-desc">Расходники, личные покупки, оплаты и задачи.</p><button id="openPrivate" class="btn">Открыть личный раздел</button></div>';
+  $('openPrivate').onclick=()=>unlock('tasks');
+  if(msg)showToast(msg);
+ }
+ async function commit(nextItems,nextDays){
+  if(!secret||saving)return false;
+  const token=version;
+  saving=true;
+  try{
+   const iv=rand(12);
+   const data=new TextEncoder().encode(JSON.stringify({items:nextItems,days:nextDays}));
+   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,data);
+   const next=JSON.stringify({salt:encode(salt),iv:encode(iv),ct:encode(ct)});
+   if(token!==version||state.admin!==true)return false;
+   if(localStorage.getItem(key)!==raw){lock('Список изменился в другом окне. Открой заново.');return false}
+   localStorage.setItem(key,next);
+   raw=next;items=nextItems;days=nextDays;touch();
+   return true;
+  }catch(_){
+   if(token===version)showToast('Не сохранено. Проверь доступ к памяти устройства.');
+   return false;
+  }finally{saving=false}
+ }
+ function openPrivate(title,body){
+  pnBookingModal(title,'<div data-pn-private>'+body+'</div>');
+  $('modalBody').closest('.modal-sheet')?.scrollTo(0,0);
+ }
+ function unlock(where){
+  activeTab=where;
+  if(secret){touch();if(where==='payments')startClose();else draw();return}
+  let saved;
+  try{
+   if(!window.crypto?.subtle)throw Error();
+   saved=localStorage.getItem(key);
+  }catch(_){pnBookingModal('Личный раздел','Для сохранения нужен доступ к защищённому хранилищу браузера. Открой приложение в Telegram на своём устройстве.');return}
+  const setup=saved===null;
+  openPrivate(setup?'Защита личного раздела':'Личный раздел',`
+  <form autocomplete="off" id="unlockOwner">
+  <p class="card-desc">${setup?'Придумай отдельный пароль от 10 символов. Он защищает дела и итоги дня. Сохрани пароль в надёжном месте.':'Введи пароль от дел и итогов дня.'}</p>
+  <label>Пароль<input type="password" required minlength="10" maxlength="256" autocomplete="${setup?'new-password':'current-password'}" name="pass"></label>
+  ${setup?'<label>Повтори пароль<input type="password" required maxlength="256" autocomplete="new-password" name="again"></label>':''}
+  <p class="card-desc">Данные зашифрованы и хранятся только на этом устройстве. Если очистить данные Telegram или забыть пароль, восстановить записи не получится.</p>
+  <p role="alert" id="passError"></p><button class="btn">${setup?'Создать и открыть':'Открыть'}</button></form>`);
+  const form=$('unlockOwner'),error=$('passError'),button=form.querySelector('button');
+  const token=version;
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   if(button.disabled||token!==version)return;
+   const pass=form.elements.pass.value;
+   if(setup&&(pass.trim().length<10||pass!==form.elements.again.value)){error.textContent='Проверь длину и повтор пароля.';return}
+   button.disabled=true;error.textContent='Открываю…';
+   try{
+    const record=setup?null:JSON.parse(saved);
+    const bytes=setup?rand(16):decode(record.salt),k=await derive(pass,bytes);
+    const obj=setup?{items:[],days:{}}:JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(record.iv)},k,decode(record.ct))));
+    if(!Array.isArray(obj.items)||!obj.days)throw Error();
+    if(token!==version||!form.isConnected||$('slotModal').classList.contains('hidden'))return;
+    if(localStorage.getItem(key)!==saved){lock('Данные изменились. Открой раздел заново.');return}
+    raw=saved;salt=bytes;secret=k;items=obj.items;days=obj.days;
+    if(setup&&!await commit(items,days)){if(token===version)lock('Не удалось создать хранилище');return}
+    if(token!==version)return;
+    touch();form.reset();hideSlotModal();$('modalBody').replaceChildren();
+    $('lockOwner').classList.remove('hidden');draw();
+    if(activeTab==='payments')startClose();
+   }catch(_){error.textContent=setup?'Не удалось настроить защиту.':'Проверь пароль. Изменений нет.'}
+   finally{button.disabled=false}
+  };
+ }
+ for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,touch,{passive:true});
+ window.addEventListener('storage',e=>{if(!e.key||e.key===key)lock()});
+ window.addEventListener('pagehide',()=>lock());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)lock();else if(secret)draw()});
+ $('lockOwner').onclick=()=>lock();
+ $('checkPay').onclick=()=>unlock('payments');
+ nav.textContent='Мои дела';admin.textContent='Кабинет';
+ nav.onclick=()=>{switchTab('supplies',nav);if(secret)draw();else unlock('tasks')};
+ lock();
+ const upgraded=()=>state.studio?.ownerTools===1;
+ let syncSerial=0,syncMessage='',queued=false,inFlight=false,syncTarget=false;
+ const syncKey=key+'.notifications';
+ function localOptIn(){
+  try{return Boolean(state.studio.hasDue&&state.studio.dueRev&&localStorage.getItem(syncKey)===state.studio.dueRev)}catch(_){return false}
+ }
+ async function syncDates(enabled){
+  if(!secret||!upgraded())return;
+  if(inFlight){queued=true;return}
+  inFlight=true;syncTarget=enabled;
+  const request=++syncSerial;
+  const counts={};
+  if(enabled)for(const i of items){
+   if(i.done)continue;
+   const day=i.date||(i.p===0?dateIn():'');
+   if(day)counts[day]=(counts[day]||0)+1;
+  }
+  syncMessage='Синхронизация…';paintSync();
+  try{
+   const r=await api('ownerDue',{enabled,counts,rev:state.studio.dueRev});
+   if(request!==syncSerial)return;
+   if(r.enabled!==enabled||!r.rev)throw Error();
+   state.studio.dueRev=r.rev;state.studio.hasDue=enabled;
+   if(enabled)localStorage.setItem(syncKey,r.rev);else localStorage.removeItem(syncKey);
+   syncMessage=enabled?'Даты переданы боту.':'Уведомления о делах отключены.';
+  }catch(_){syncMessage='Не удалось обновить напоминания. Открой приложение заново и повтори синхронизацию.'}
+  inFlight=false;
+  if(queued&&enabled&&localOptIn()&&secret){queued=false;syncDates(true);return}
+  queued=false;
+  if(secret)paintSync();
+ }
+ function paintSync(){
+  if(!$('syncNotice'))return;
+  $('syncNotice').textContent=syncMessage||(state.studio.hasDue&&!localOptIn()?'Напоминания из другого сеанса. Нажми «Обновить», чтобы заменить их списком с этого устройства.':'');
+  $('dueSwitch').disabled=syncMessage==='Синхронизация…';
+  $('dueSwitch').textContent=state.studio.hasDue?'Отключить напоминания':'Включить напоминания';
+  $('dueRefresh').hidden=!state.studio.hasDue||$('dueSwitch').disabled;
+ }
+ function draw(){
+  if(!secret)return;
+  const rows=items.map((i,id)=>({...i,id})).filter(i=>filter<0||i.c===filter);
+  const active=rows.filter(i=>!i.done).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),done=rows.filter(i=>i.done);
+  const row=i=>`<div class="task"><button class="box" aria-label="${i.done?'Вернуть':'Выполнить'} ${esc(i.name)}" data-tick="${i.id}">${i.done?'✓':'□'}</button><button data-edit="${i.id}">${esc(i.name)}<small>${esc([cats[i.c],i.note,i.date&&i.date.split('-').reverse().join('.')].filter(Boolean).join(' · '))}</small></button><span>›</span></div>`;
+  tab.innerHTML=`<div class="tHead"><strong>Мои дела</strong><button id="addTask" aria-label="Добавить дело">＋</button></div>
+  <div class="filters">${['Все',...cats].map((s,j)=>'<button aria-pressed="'+(filter===j-1)+'" data-filter="'+(j-1)+'">'+s+'</button>').join('')}</div>
+  ${periods.map((s,k)=>{const a=active.filter(i=>dueGroup(i)===k);return a.length?'<h3 style="--dot:'+['#df8583','#eaba74','#abaab4'][k]+'">'+s+'</h3>'+a.map(row).join(''):''}).join('')||'<p>Здесь пока нет дел. Нажми «＋», чтобы добавить.</p>'}
+  <details><summary>Выполненные · ${done.length}</summary>${done.map(row).join('')}</details>
+  <button class="brief" id="brief">Утренняя сводка · ${briefing(items).length} ›</button>
+  ${upgraded()?'<details><summary>Напоминания в Telegram</summary><small>Бот получит только даты и количество срочных дел с этого устройства. Список заменит прошлые напоминания о делах. Уведомления приходят с утренней сводкой бота.</small><button id="dueSwitch" class="brief"></button> <button id="dueRefresh" class="brief">Обновить</button><small id="syncNotice" role="status"></small></details>':'<small>Сводка доступна здесь. Отправка в бот пока не подключена.</small>'}
+  <small>Дела и итоги дня хранятся только на этом устройстве.</small><button class="brief" id="lockTask">Заблокировать</button>`;
+  $('addTask').onclick=()=>edit(-1);
+  $('brief').onclick=()=>openPrivate('На сегодня',briefing(items).map(i=>'<p>• '+esc(i.name)+' '+esc(i.note)+'</p>').join('')||'Всё сделано');
+  $('lockTask').onclick=()=>lock();
+  if($('dueSwitch')){
+   $('dueSwitch').onclick=()=>syncDates(!state.studio.hasDue);
+   $('dueRefresh').onclick=()=>syncDates(true);
+   paintSync();
+  }
+ }
+ async function saveItems(list,form){
+  if(!await commit(list,days))return;
+  if(form&&form.isConnected){hideSlotModal();$('modalBody').replaceChildren()}
+  draw();
+  if(inFlight?syncTarget:localOptIn())syncDates(true);
+ }
+ tab.onclick=e=>{
+  const d=e.target.closest('button')?.dataset;
+  if(!d||!secret||saving)return;
+  if('tick'in d){
+   const list=items.slice(),i=list[d.tick];
+   list[d.tick]={...i,done:!i.done};saveItems(list);
+  }else if('filter'in d){filter=+d.filter;draw()}
+  else if('edit'in d)edit(+d.edit);
+ };
+ function edit(id){
+  const i=items[id]||{name:'',note:'',c:Math.max(filter,0),p:1,date:''};
+  const opts=(a,n)=>a.map((x,j)=>'<option value="'+j+'" '+(j===n?'selected':'')+'>'+x+'</option>').join('');
+  openPrivate(id<0?'Новое дело':'Изменить дело',`<form autocomplete="off" id="taskForm"><label>Что нужно сделать?<input required maxlength="110" name="task" value="${esc(i.name)}"></label><label>Категория<select name="cat">${opts(cats,i.c)}</select></label><label>Подробности<input name="note" maxlength="140" value="${esc(i.note)}"></label><label>Приоритет без даты<select name="level">${opts(periods,i.p)}</select></label><label>Дата для сводки<input type="date" name="day" value="${esc(i.date)}"></label><p class="card-desc">Дата определит приоритет. В этот день дело попадёт в сводку.</p><button class="btn">Сохранить</button></form>`);
+  $('taskForm').onsubmit=e=>{
+   e.preventDefault();if(!secret||saving)return;
+   const f=Object.fromEntries(new FormData(e.target));
+   if(!f.task.trim())return showToast('Введи название дела');
+   const v={name:f.task.trim(),note:f.note.trim(),date:f.day,c:+f.cat,p:+f.level,done:!!i.done};
+   const list=items.slice();list[id<0?items.length:id]=v;
+   if(filter>=0)filter=v.c;
+   saveItems(list,e.target);
+  };
+ }
+ const fmt=n=>(n/100).toFixed(2).replace('.',',')+' р.';
+ const booked=s=>s.status==='booked'&&!s.continuation&&!/^(?:⏳|личное|закрыто|выходной)|\(продолж\.\)/i.test(String(s.name||'').trim())&&s.day<=dateIn();
+ const sameVisit=(a,b)=>a.time===b.time&&(a.name||'')===(b.name||'');
+ async function startClose(){
+  if(!secret||saving)return;
+  const token=version,btn=$('checkPay');
+  let offline=!upgraded();
+  btn.disabled=true;
+  btn.textContent='Сверяю записи…';
+  recent=state.slots.filter(booked);
+  if(!offline){
+   try{
+    const result=await api('ownerRecent');
+    if(token!==version)return;
+    if(!Array.isArray(result.slots))throw Error();
+    recent=result.slots.filter(booked);
+   }catch(_){offline=true}
+  }
+  if(token!==version)return;
+  btn.disabled=false;btn.textContent='Проверить оплаты';
+  if($('tab-admin').classList.contains('hidden')||!$('slotModal').classList.contains('hidden'))return;
+  const dates=[...new Set([...recent.map(r=>r.day),...Object.keys(days)])].sort().reverse();
+  if(!dates.length)return openPrivate('Итоги дня','<p>Пока нет записей для сверки.</p><p class="card-desc">'+(offline?'Доступны только визиты из загруженного расписания и сохранённые итоги.':'Проверены последние 14 дней.')+'</p>');
+  const label=d=>dateLabel(d)+' '+d.slice(0,4);
+  function show(day){
+   if(!secret)return;
+   const history=days[day]||[];
+   const visits=recent.filter(r=>r.day===day);
+   const extra=history.filter(h=>!visits.some(r=>sameVisit(h,r)));
+   const rows=visits.concat(extra).sort((a,b)=>a.time.localeCompare(b.time));
+   openPrivate('Итоги дня',`
+   <p class="card-desc">${offline?'Доступны записи из открытого расписания и сохранённые итоги.':'Визиты за 14 дней и сохранённые итоги.'} Проверь фактические суммы. Новые подсказки — предварительная оценка.</p>
+   <label>День<select id="payday">${dates.map(d=>'<option value="'+esc(d)+'" '+(d===day?'selected':'')+'>'+esc(label(d))+(days[d]?' · сохранено':'')+'</option>').join('')}</select></label>
+   <form id="receipt" autocomplete="off">${rows.map((r,i)=>{
+    const old=history.find(q=>sameVisit(q,r));
+    const amount=old?(old.method===2?'':(old.amount/100).toFixed(2)):(Number(r.estimate)>0?String(r.estimate):'');
+    return `<fieldset class="pay"><legend>${esc(r.time)} · ${esc(r.name||'Визит')}${extra.includes(r)?' · из итога':!old&&amount?' · оценка':''}</legend><div><input aria-label="Сумма ${i+1}" name="sum${i}" inputmode="decimal" placeholder="Сумма" maxlength="8" value="${esc(amount)}"><select aria-label="Способ оплаты ${i+1}" name="type${i}">${['Наличные','Карта','Не пришла'].map((n,j)=>'<option value="'+j+'" '+(old?.method===j?'selected':'')+'>'+n+'</option>').join('')}</select></div></fieldset>`
+   }).join('')}<p id="payTotal" aria-live="polite"></p><button id="savePay" class="btn">${history.length?'Обновить итог':'Всё верно'}</button></form>`);
+   $('payday').onchange=e=>show(e.target.value);
+   const form=$('receipt'),button=$('savePay');
+   function calc(){
+    let cash=0,card=0,valid=true;
+    const list=rows.map((r,i)=>{
+     const a=form.elements['sum'+i],method=Number(form.elements['type'+i].value);
+     a.disabled=method===2;
+     const v=a.value.trim().replace(',','.'),amount=method===2?0:Math.round(Number(v)*100);
+     if(method!==2&&(!/^\d{1,5}(\.\d{1,2})?$/.test(v)||amount<=0))valid=false;
+     if(method===0)cash+=amount;if(method===1)card+=amount;
+     return {name:r.name||'',time:r.time,amount,method};
+    });
+    button.disabled=!valid;
+    $('payTotal').textContent=valid?'Наличные · '+fmt(cash)+'\nКарта · '+fmt(card)+'\nВсего · '+fmt(cash+card):'Проверь сумму за каждый визит';
+    return valid?list:null;
+   }
+   form.oninput=calc;form.onchange=calc;calc();
+   form.onsubmit=async e=>{
+    e.preventDefault();if(!secret||saving)return;
+    const list=calc();if(!list)return;
+    const total=$('payTotal').textContent;
+    button.disabled=true;
+    if(!await commit(items,{...days,[day]:list})){button.disabled=false;return}
+    $('payResult').textContent=label(day)+'\n'+total;
+    if(form.isConnected){hideSlotModal();$('modalBody').replaceChildren()}
+    showToast('Итог сохранён на этом устройстве');
+   };
+  }
+  show(dates.includes(selected)?selected:dates.find(d=>!days[d])||dates[0]);
+ }
+ function profileEditor(){
+  if(!upgraded())return;
+  const m=state.studio,rev=m.catalogRev;
+  const row=it=>`<fieldset class="pnPrice"><label>Услуга<input required maxlength="100" name="service" value="${esc(it.name)}"></label><label>Цена<input required maxlength="40" name="price" value="${esc(it.price)}"></label><label>Описание<input maxlength="180" name="description" value="${esc(it.description||it.desc)}"></label><label>Акция<input maxlength="100" name="promo" value="${esc(it.promo)}"></label><button type="button" class="btn btn-glass" data-remove>Убрать услугу</button></fieldset>`;
+  pnBookingModal('Прайс и адрес',`<form id="profileEdit"><p class="card-desc">После сохранения адрес и услуги будут видны клиентам в приложении и боте. При смене адреса маршрут будет построен по новому адресу.</p><label>Город и адрес<input required maxlength="240" name="address" value="${esc(m.address)}"></label><div id="services">${m.price_items.map(row).join('')}</div><button type="button" class="btn btn-glass" id="addPrice">＋ Услуга</button><p id="profileMsg" role="status"></p><button class="btn" id="saveProfile">Сохранить для клиентов</button></form>`);
+  $('modalBody').closest('.modal-sheet')?.scrollTo(0,0);
+  $('addPrice').onclick=()=>{$('services').insertAdjacentHTML('beforeend',row({}));$('services').lastElementChild.querySelector('input').focus()};
+  $('services').onclick=e=>{if(e.target.hasAttribute('data-remove'))e.target.closest('fieldset').remove()};
+  const form=$('profileEdit'),msg=$('profileMsg'),btn=$('saveProfile');
+  form.onsubmit=async e=>{
+   e.preventDefault();if(btn.disabled)return;
+   const prices=[...form.querySelectorAll('fieldset')].map(f=>Object.fromEntries([...f.querySelectorAll('input')].map(a=>[a.name,a.value.trim()])));
+   const address=form.elements.address.value.trim();
+   if(!prices.length||!address||prices.some(i=>!i.service||!i.price)){msg.textContent='Укажи адрес и хотя бы одну услугу с ценой.';return}
+   if(!confirm('Опубликовать адрес и прайс для клиентов?'))return;
+   btn.disabled=true;msg.textContent='Сохранение…';
+   try{
+    const result=await api('ownerCatalog',{address,prices,rev});
+    if(!result.catalog?.catalogRev)throw Error();
+    Object.assign(state.studio,result.catalog);
+    render();
+    if(form.isConnected)hideSlotModal();
+    showToast('Прайс и адрес обновлены');
+   }catch(_){msg.textContent='Не удалось подтвердить сохранение. Сверь прайс после повторного открытия.';btn.disabled=false}
+  };
+ }
+ if(upgraded()){
+  $('profileControls').innerHTML='<button class="btn" id="editProfile">Изменить прайс и адрес</button>';
+  $('editProfile').onclick=profileEditor;
+ }else $('profileControls').innerHTML='<p class="card-desc">Редактор станет доступен после обновления бота.</p>';
+ const start=new URLSearchParams(location.search).get('owner');
+ if(start==='tasks')nav.click();
+ if(start==='payments'){switchTab('admin',admin);unlock('payments')}
+}
+
 async function boot(){
   if(!tg?.initData)return;
   tg.ready();
@@ -1473,6 +1798,9 @@ async function boot(){
     if(state.admin===true)setupAdmin();
     render();
     root.hidden=false;
+    if(state.admin===true){
+      try{installOwnerTools()}catch(_){showToast('Личный раздел пока недоступен')}
+    }
     if(state.admin===true)requestAnimationFrame(pnBookingPaint);
     $('gate').remove();
     document.querySelector('.day-chip.active')?.scrollIntoView({block:'nearest',inline:'center'});
