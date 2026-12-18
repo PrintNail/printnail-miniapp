@@ -842,6 +842,16 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .nav-item{min-width:0} .btn{margin-top:6px}
 </style>
 <style>#tab-supplies{max-width:600px;margin:auto;padding:8px 4px 115px;color:#f8ede7}#tab-supplies button:not(.btn){color:inherit;background:none;border:0;font:inherit;text-align:left;cursor:pointer;min-height:44px}.tHead,.task,.filters{display:flex;align-items:center}.tHead{font-size:27px;justify-content:space-between}#tab-supplies #addTask{background:#dfad92;border-radius:50%;width:44px;text-align:center;color:#261914}.filters{flex-wrap:wrap;margin:15px 0;gap:3px}#tab-supplies .filters button{padding:6px 9px;font-size:14px;color:#cec1bb}#tab-supplies button[aria-pressed=true]{background:#44342e;color:#ffdac1;border-radius:15px}.task{border-bottom:1px solid #ffffff16;padding:6px 0}.task button[data-edit]{flex:1;overflow-wrap:anywhere}.task span,#tab-supplies .box{color:#dba98e}#tab-supplies .box{width:42px;font-size:26px}#tab-supplies small{display:block;color:#bfb5b3;font-size:13px;margin-top:4px;line-height:1.45}#tab-supplies h3{font-size:17px;margin:22px 0 4px}#tab-supplies h3:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;background:var(--dot)}#tab-supplies summary{padding:14px 0;color:#bfb4ad}#tab-supplies .brief{color:#e9baa1;padding:0}#taskForm select{display:block;width:100%;padding:10px;background:#222;color:white;font-size:16px;border-radius:10px}#modalBody [data-pn-private] select{background:#27252a;color:white;font-size:16px;width:100%;padding:12px;border-radius:12px}.pn-owner-ui #tab-admin,.pn-owner-ui #tab-info{padding-bottom:115px}#priceGo{margin-bottom:16px}#tab-supplies .filters{gap:2px}#tab-supplies .filters button{padding:5px 7px}.pay{border:0;margin:14px 0;color:#edc2ab}.pay div{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center}.pay input{margin:0;min-width:0}.pay select{min-width:0}.pay input:disabled{opacity:.3}#payTotal{white-space:pre-line;line-height:1.7}
+#tab-supplies .pnDayLabel{margin:2px 0 15px;color:#c3aaa0;font-size:13px}
+#tab-supplies .pnTodayBlock{margin:0 0 10px;padding:0 12px 7px;border:1px solid #dba98e36;border-radius:16px;background:#dba98e08}
+#tab-supplies .pnBlockHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tab-supplies .pnBlockHead h2{font-size:15px;font-weight:600;line-height:1.3;margin:0}
+#tab-supplies .pnBlockHead h2 span{color:#dba98e;margin-left:5px;font-weight:400}
+#tab-supplies .pnBlockHead button{color:#e9baa1;font-size:14px}
+#tab-supplies .pnTodayBlock .task:last-child{border-bottom:0}
+#tab-supplies .pnTodayBlock p{font-size:13px;color:#bfb5b3;margin:0 0 5px}
+#tab-supplies .pnWhen{color:#dba98e;font-size:12px}
+
 #payResult{white-space:pre-line}
 #profileControls,#backCab{margin-bottom:12px}
 .pnPrice{border:1px solid #ffffff19;border-radius:16px;min-width:0;margin:16px 0;padding:14px}
@@ -1967,14 +1977,26 @@ function installOwnerTools(){
   $('dueSwitch').textContent=state.studio.hasDue?'Отключить напоминания':'Включить напоминания';
   $('dueRefresh').hidden=!state.studio.hasDue||$('dueSwitch').disabled;
  }
+ const payCat=cats.indexOf('Оплаты');
+ function dayPlan(rows,today){
+  const active=rows.filter(i=>!i.done);
+  const due=active.filter(i=>i.date?i.date<=today:i.p===0);
+  return {todos:due.filter(i=>i.c!==payCat),bills:due.filter(i=>i.c===payCat),later:active.filter(i=>!due.includes(i))};
+ }
  function draw(){
   if(!secret)return;
   const rows=items.map((i,id)=>({...i,id})).filter(i=>filter<0||i.c===filter);
-  const active=rows.filter(i=>!i.done).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),done=rows.filter(i=>i.done);
-  const row=i=>`<div class="task"><button class="box" aria-label="${i.done?'Вернуть':'Выполнить'} ${esc(i.name)}" data-tick="${i.id}">${i.done?'✓':'□'}</button><button data-edit="${i.id}">${esc(i.name)}<small>${esc([cats[i.c],i.note,i.date&&i.date.split('-').reverse().join('.')].filter(Boolean).join(' · '))}</small></button><span>›</span></div>`;
+  const today=dateIn(),done=rows.filter(i=>i.done);
+  rows.sort((a,b)=>(a.date||today).localeCompare(b.date||today));
+  const {todos,bills,later}=dayPlan(rows,today);
+  const row=i=>`<div class="task"><button class="box" aria-label="${i.done?'Вернуть':'Выполнить'} ${esc(i.name)}" data-tick="${i.id}">${i.done?'✓':'□'}</button><button data-edit="${i.id}">${esc(i.name)}<small>${!i.done&&i.date&&i.date<today?'<span class="pnWhen">Просрочено · </span>':''}${esc([cats[i.c],i.note,i.date&&i.date.split('-').reverse().join('.')].filter(Boolean).join(' · '))}</small></button><span>›</span></div>`;
+  const todayBlock=(title,list,cat,empty)=>`<section class="pnTodayBlock"><div class="pnBlockHead"><h2>${title}<span>${list.length}</span></h2><button type="button" data-quick="${cat}">${cat===payCat?"+ Платёж":"+ Дело"}</button></div>${list.length?list.map(row).join(""):"<p>"+empty+"</p>"}</section>`;
   tab.innerHTML=`<div class="tHead"><strong>Мои дела</strong><button id="addTask" aria-label="Добавить дело">＋</button></div>
+  <p class="pnDayLabel">Сегодня · ${esc(new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",weekday:"long",timeZone:"UTC"}).format(new Date(today+"T12:00:00Z")))}</p>
   <div class="filters">${['Все',...cats].map((s,j)=>'<button aria-pressed="'+(filter===j-1)+'" data-filter="'+(j-1)+'">'+s+'</button>').join('')}</div>
-  ${periods.map((s,k)=>{const a=active.filter(i=>dueGroup(i)===k);return a.length?'<h3 style="--dot:'+['#df8583','#eaba74','#abaab4'][k]+'">'+s+'</h3>'+a.map(row).join(''):''}).join('')||'<p>Здесь пока нет дел. Нажми «＋», чтобы добавить.</p>'}
+  ${filter!==payCat?todayBlock("Что сделать",todos,filter>=0?filter:3,"На сегодня задач нет."): ""}
+  ${filter<0||filter===payCat?todayBlock("Что оплатить",bills,payCat,"На сегодня платежей нет."): ""}
+  ${later.length?`<details><summary>Планы на потом · ${later.length}</summary>${later.map(row).join("")}</details>`:""}
   <details><summary>Выполненные · ${done.length}</summary>${done.map(row).join('')}</details>
   <button class="brief" id="brief">Утренняя сводка · ${briefing(items).length} ›</button>
   ${upgraded()?'<details><summary>Напоминания в Telegram</summary><small>Бот получит только даты и количество срочных дел с этого устройства. Список заменит прошлые напоминания о делах. Уведомления приходят с утренней сводкой бота.</small><button id="dueSwitch" class="brief"></button> <button id="dueRefresh" class="brief">Обновить</button><small id="syncNotice" role="status"></small></details>':'<small>Сводка доступна здесь. Отправка в бот пока не подключена.</small>'}
@@ -2002,11 +2024,12 @@ function installOwnerTools(){
    list[d.tick]={...i,done:!i.done};saveItems(list);
   }else if('filter'in d){filter=+d.filter;draw()}
   else if('edit'in d)edit(+d.edit);
+  else if('quick'in d)edit(-1,+d.quick,dateIn());
  };
- function edit(id){
-  const i=items[id]||{name:'',note:'',c:Math.max(filter,0),p:1,date:''};
+ function edit(id,cat=Math.max(filter,0),day=''){
+  const i=items[id]||{name:'',note:'',c:cat,p:1,date:day};
   const opts=(a,n)=>a.map((x,j)=>'<option value="'+j+'" '+(j===n?'selected':'')+'>'+x+'</option>').join('');
-  openPrivate(id<0?'Новое дело':'Изменить дело',`<form autocomplete="off" id="taskForm"><label>Что нужно сделать?<input required maxlength="110" name="task" value="${esc(i.name)}"></label><label>Категория<select name="cat">${opts(cats,i.c)}</select></label><label>Подробности<input name="note" maxlength="140" value="${esc(i.note)}"></label><label>Приоритет без даты<select name="level">${opts(periods,i.p)}</select></label><label>Дата для сводки<input type="date" name="day" value="${esc(i.date)}"></label><p class="card-desc">Дата определит приоритет. В этот день дело попадёт в сводку.</p><button class="btn">Сохранить</button></form>`);
+  openPrivate(i.c===payCat?(id<0?'Новый платёж':'Изменить платёж'):(id<0?'Новое дело':'Изменить дело'),`<form autocomplete="off" id="taskForm"><label>${i.c===payCat?'Что нужно оплатить?':'Что нужно сделать?'}<input required maxlength="110" name="task" value="${esc(i.name)}"></label><label>Категория<select name="cat">${opts(cats,i.c)}</select></label><label>${i.c===payCat?"Сумма и подробности":"Подробности"}<input name="note" maxlength="140" value="${esc(i.note)}"></label><label>Приоритет без даты<select name="level">${opts(periods,i.p)}</select></label><label>Дата для сводки<input type="date" name="day" value="${esc(i.date)}"></label><p class="card-desc">Дата определит приоритет. В этот день дело попадёт в сводку.</p><button class="btn">Сохранить</button></form>`);
   $('taskForm').onsubmit=e=>{
    e.preventDefault();if(!secret||saving)return;
    const f=Object.fromEntries(new FormData(e.target));
