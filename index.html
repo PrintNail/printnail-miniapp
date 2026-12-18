@@ -1496,9 +1496,9 @@ function installOwnerTools(){
  const rand=n=>crypto.getRandomValues(new Uint8Array(n));
  function encode(a){let s='';for(const b of new Uint8Array(a))s+=String.fromCharCode(b);return btoa(s)}
  const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
- async function derive(pass,bytes){
+ async function derive(pass,bytes,exportable=false){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:bytes},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:bytes},base,{name:'AES-GCM',length:256},exportable,['encrypt','decrypt']);
  }
  function touch(){
   clearTimeout(idle);
@@ -1539,6 +1539,114 @@ function installOwnerTools(){
   pnBookingModal(title,'<div data-pn-private>'+body+'</div>');
   $('modalBody').closest('.modal-sheet')?.scrollTo(0,0);
  }
+ // A random device secret wraps the existing vault key. The password path is unchanged.
+ const faceKey=key+'.face.v1';
+ const bm=tg.BiometricManager;
+ let faceBusy=false,faceReady=false;
+ $('payResult').closest('.card').insertAdjacentHTML('afterend',
+ '<div class="card"><div class="card-title">Безопасность</div><p class="card-desc" id="faceNote" role="status"></p><button type="button" id="faceToggle" class="btn btn-glass" hidden></button></div>');
+ function faceRecord(){
+  try{return JSON.parse(localStorage.getItem(faceKey))}catch(_){return null}
+ }
+ function faceAvailable(){return faceReady&&bm.isBiometricAvailable&&bm.biometricType==='face'}
+ function faceEnabled(){
+  return faceAvailable()&&bm.isAccessGranted&&bm.isBiometricTokenSaved&&!!faceRecord();
+ }
+ function faceStatus(message){
+  const btn=$('faceToggle'),enabled=faceEnabled();
+  btn.hidden=!faceAvailable()&&!faceRecord();
+  btn.disabled=faceBusy;
+  btn.textContent=faceRecord()?'Отключить Face ID':bm?.isAccessRequested&&!bm?.isAccessGranted?'Разрешить Face ID в Telegram':'Включить Face ID';
+  $('faceNote').textContent=message||(enabled?'Face ID включён для дел и итогов дня.':faceRecord()?'Face ID недоступен. Отключи и настрой заново или используй пароль.':faceAvailable()?'Открывай дела и итоги дня по Face ID. Пароль останется запасным способом входа.':'Вход по паролю. Face ID доступен в Telegram на поддерживаемом iPhone.')+' Раздел блокируется при сворачивании и через 5 минут бездействия.';
+ }
+ function biometric(method,...args){
+  return new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error()),45000);
+   try{bm[method](...args,(...result)=>{clearTimeout(timer);resolve(result)})}
+   catch(_){clearTimeout(timer);reject(Error())}
+  });
+ }
+ function initFace(){
+  faceStatus();
+  try{if(bm&&tg.platform==='ios'&&tg.isVersionAtLeast('7.2')){
+   bm.init(()=>{faceReady=true;faceStatus();if($('faceOpen'))$('faceOpen').hidden=!faceEnabled()});
+  }}catch(_){}
+ }
+ const wrapKey=(data,usage)=>crypto.subtle.importKey('raw',data,'AES-GCM',false,[usage]);
+ const binding=record=>new TextEncoder().encode(faceKey+'|'+record.salt);
+ function configureFace(){
+  openPrivate('Включить Face ID','<form id="faceSetup" autocomplete="off"><p class="card-desc">Подтверди пароль от «Моих дел». Face ID будет открывать дела и итоги дня только на этом iPhone. Сохрани пароль для резервного входа.</p><label>Пароль личного раздела<input type="password" name="pass" required autocomplete="current-password"></label><p role="alert" id="faceError"></p><button class="btn">Подключить Face ID</button></form>');
+  const form=$('faceSetup'),error=$('faceError'),rev=version;
+  form.onsubmit=async e=>{
+   e.preventDefault();if(faceBusy)return;
+   faceBusy=true;faceStatus();error.textContent='Проверяю пароль…';
+   const valid=()=>form.isConnected&&rev===version&&!document.hidden&&state.admin===true;
+   let verified=false;
+   try{
+    const saved=localStorage.getItem(key),record=JSON.parse(saved);
+    const k=await derive(form.elements.pass.value,decode(record.salt),true);
+    form.reset();
+    await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(record.iv)},k,decode(record.ct));
+    verified=true;
+    const random=rand(32),iv=rand(12);
+    const wrapped=await crypto.subtle.wrapKey('raw',k,await wrapKey(random,'wrapKey'),{name:'AES-GCM',iv,additionalData:binding(record)});
+    if(!valid()||localStorage.getItem(key)!==saved)return;
+    error.textContent='Сохраняю ключ на устройстве…';
+    const [ok]=await biometric('updateBiometricToken',encode(random));
+    if(!ok||!valid()||localStorage.getItem(key)!==saved)throw Error();
+    localStorage.setItem(faceKey,JSON.stringify({iv:encode(iv),wrapped:encode(wrapped)}));
+    hideSlotModal();showToast('Face ID подключён');
+   }catch(_){error.textContent=verified?'Не удалось подключить Face ID. Вход по паролю сохранён.':'Проверь пароль личного раздела.'}
+   finally{faceBusy=false;faceStatus()}
+  };
+ }
+ $('faceToggle').onclick=async()=>{
+  if(faceBusy||saving)return;
+  faceBusy=true;const rev=version;faceStatus();let message='';
+  try{
+   if(faceRecord()){
+    if(!confirm('Отключить Face ID и оставить вход по паролю?'))return;
+    localStorage.removeItem(faceKey);lock();
+    message='Вход по паролю. Face ID отключён.';
+    if(faceAvailable()&&bm.isAccessGranted&&bm.isBiometricTokenSaved){
+     const [removed]=await biometric('updateBiometricToken','');
+     if(!removed)throw Error();
+    }
+   }else if(faceAvailable()){
+    if(!localStorage.getItem(key)){message='Сначала создай пароль во вкладке «Мои дела», затем включи Face ID.';return}
+    if(!bm.isAccessGranted){
+     if(bm.isAccessRequested){bm.openSettings();return}
+     const [allowed]=await biometric('requestAccess',{reason:'Для входа в дела и итоги дня по Face ID'});
+     if(!allowed)return;
+    }
+    if(version===rev&&!document.hidden)configureFace();
+   }
+  }catch(_){message=message?'Вход по паролю. Удаление ключа в Telegram не подтверждено.':'Не удалось подключить Face ID. Вход по паролю доступен.'}
+  finally{faceBusy=false;faceStatus(message)}
+ };
+ async function openFace(form,saved,rev,where){
+  const button=$('faceOpen'),error=$('passError');
+  if(!faceEnabled()||faceBusy||!button)return;
+  const local=localStorage.getItem(faceKey);
+  const valid=()=>form.isConnected&&rev===version&&!document.hidden&&state.admin===true&&
+    !$('slotModal').classList.contains('hidden')&&localStorage.getItem(key)===saved&&localStorage.getItem(faceKey)===local;
+  faceBusy=true;button.disabled=true;error.textContent='';
+  try{
+   const [ok,token]=await biometric('authenticate',{reason:'Открыть дела и итоги дня'});
+   if(!valid())return;
+   if(!ok||!token)throw Error();
+   const entry=JSON.parse(local),record=JSON.parse(saved);
+   const k=await crypto.subtle.unwrapKey('raw',decode(entry.wrapped),await wrapKey(decode(token),'unwrapKey'),{name:'AES-GCM',iv:decode(entry.iv),additionalData:binding(record)},'AES-GCM',false,['encrypt','decrypt']);
+   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(record.iv)},k,decode(record.ct));
+   const obj=JSON.parse(new TextDecoder().decode(data));
+   if(!valid()||!Array.isArray(obj.items)||!obj.days)return;
+   raw=saved;salt=decode(record.salt);secret=k;items=obj.items;days=obj.days;
+   touch();form.reset();hideSlotModal();$('lockOwner').classList.remove('hidden');draw();
+   if(where==='payments')startClose();
+  }catch(_){error.textContent='Face ID не подтвердил вход. Повтори или введи пароль.'}
+  finally{button.disabled=false;faceBusy=false;faceStatus()}
+ }
+ initFace();
  function unlock(where){
   activeTab=where;
   if(secret){touch();if(where==='payments')startClose();else draw();return}
@@ -1557,6 +1665,12 @@ function installOwnerTools(){
   <p role="alert" id="passError"></p><button class="btn">${setup?'Создать и открыть':'Открыть'}</button></form>`);
   const form=$('unlockOwner'),error=$('passError'),button=form.querySelector('button');
   const token=version;
+  if(!setup&&faceRecord()){
+   form.insertAdjacentHTML('beforebegin','<button class="btn" type="button" id="faceOpen">Войти по Face ID</button>');
+   $('faceOpen').hidden=!faceEnabled();
+   $('faceOpen').onclick=()=>openFace(form,saved,token,where);
+   if(faceEnabled()&&navigator.userActivation?.isActive)openFace(form,saved,token,where);
+  }
   form.onsubmit=async e=>{
    e.preventDefault();
    if(button.disabled||token!==version)return;
@@ -1581,7 +1695,8 @@ function installOwnerTools(){
   };
  }
  for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,touch,{passive:true});
- window.addEventListener('storage',e=>{if(!e.key||e.key===key)lock()});
+ window.addEventListener('storage',e=>{if(!e.key||e.key===key||e.key===faceKey)lock()});
+ if(tg.onEvent){tg.onEvent('deactivated',()=>lock());tg.onEvent('activated',()=>faceStatus())}
  window.addEventListener('pagehide',()=>lock());
  document.addEventListener('visibilitychange',()=>{if(document.hidden)lock();else if(secret)draw()});
  $('lockOwner').onclick=()=>lock();
