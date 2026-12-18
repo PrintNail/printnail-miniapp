@@ -867,6 +867,24 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 #tab-admin button:active,#tab-admin summary:active{opacity:.65}
 #payResult:not(:empty){margin:14px 0;font-size:15px;line-height:1.55;color:#edc2aa}
 #tab-admin h2{margin:23px 4px 9px;text-transform:uppercase;letter-spacing:1.45px;font-size:11px;font-weight:600;color:#baaaa4}
+#tab-admin #pn-envelope-go{margin:0;display:flex;align-items:center;width:100%;gap:11px;min-height:56px;padding:10px 14px;color:inherit;text-align:left;font-size:15px;background:none;border:0;border-top:1px solid #ffffff12}
+#pn-envelope-go svg{color:#e3b498;flex:none;width:20px}
+#pn-envelope-go span{margin-left:auto;font-size:12px;color:#c3bab9}
+#pn-envelope-go:after{content:"";width:7px;height:7px;border:solid #afa5a1;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:3px}
+.pnEnvelope{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 20px));max-height:calc(100dvh - 20px);border:1px solid #ffffff22;border-radius:20px;padding:0;background:#1e1b1d;color:#f7eee8;overflow:hidden}
+.pnEnvelope[open]{display:flex;flex-direction:column}
+.pnEnvelope::backdrop{background:#08060ac7}
+.pnEnvelope header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid #ffffff18}
+.pnEnvelope header h2{margin:0;font-size:20px}
+.pnEnvelope header .btn{width:auto;min-height:42px;margin:0;padding:8px 12px}
+.pnEnvelope form{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 14px 10px;font-size:14px}
+.pnEnvelope form p{margin:10px 0;color:#c6b7b0}
+.pnEnvelopeAmounts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pnEnvelopeAmounts label{display:grid;gap:5px}
+.pnEnvelope form input{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:7px 6px;min-height:40px;font-size:16px;text-align:center}
+.pnEnvelopeRow{display:grid;grid-template-columns:minmax(0,1fr) 65px minmax(58px,auto);align-items:center;gap:6px;padding:3px 0;border-top:1px solid #ffffff12}
+.pnEnvelopeRow input{width:43px!important}
+.pnEnvelopeRow output{text-align:right;color:#ebbea2;font-variant-numeric:tabular-nums}
 .cabGroup{background:#ffffff0a;border:1px solid #ffffff11;border-radius:19px;overflow:hidden}
 #tab-admin .cabGroup>details,#tab-admin #priceGo{margin:0}
 .cabGroup>*+*{border-top:1px solid #ffffff12}
@@ -1215,6 +1233,42 @@ async function openWorkSchedule(trigger, readOnly=true, previousPanel=null) {
   } catch(e){showToast(readOnly?'График пока недоступен':'Тестовый календарь пока недоступен');}
   finally {trigger.disabled=false;}
 }
+function pnEnvelopeSplit(cents,shares){
+  const portions=shares.map((share,i)=>({i,value:Math.floor(cents*share/100),rem:cents*share%100}));
+  const left=cents-portions.reduce((sum,p)=>sum+p.value,0);
+  const ranked=[...portions].sort((a,b)=>b.rem-a.rem||a.i-b.i);
+  for(let i=0;i<left;i++)ranked[i].value++;
+  return portions.map(p=>p.value);
+}
+function pnOpenEnvelopes(trigger){
+  if(state?.admin!==true||trigger!==$('pn-envelope-go')||document.querySelector('.pnEnvelope'))return;
+  const panel=document.createElement('dialog');
+  panel.className='pnEnvelope';panel.setAttribute('aria-labelledby','pnEnvelopeTitle');
+  const labels=['Обязательные платежи','Расходники','Налоги','Резерв','Личное'];
+  panel.innerHTML='<header><h2 id="pnEnvelopeTitle">Конверты</h2><button type="button" class="btn btn-glass" data-done autofocus>Готово</button></header>'+
+    '<form><p>Пробный расчёт: суммы и проценты для примера. Ничего не сохраняется.</p>'+
+    '<div class="pnEnvelopeAmounts"><label>Наличными<input name="cash" inputmode="decimal" maxlength="9" value="300"></label><label>На карту отдельно<input name="card" inputmode="decimal" maxlength="9" value="100"></label></div>'+
+    '<p>Распределение наличных, BYN</p>'+
+    labels.map((name,i)=>'<label class="pnEnvelopeRow"><span>'+name+'</span><span><input aria-label="Процент: '+name+'" name="share" inputmode="numeric" maxlength="3" value="'+[40,15,10,15,20][i]+'"> %</span><output></output></label>').join('')+
+    '<p data-message role="status"></p></form>';
+  const form=panel.querySelector('form'), outputs=[...form.querySelectorAll('output')], shares=[...form.querySelectorAll('[name="share"]')], msg=form.querySelector('[data-message]');
+  const money=new Intl.NumberFormat('ru-BY',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const parse=v=>/^\d{1,6}([,.]\d{1,2})?$/.test(v)?Math.round(Number(v.replace(',','.'))*100):null;
+  function draw(){
+    const cash=parse(form.elements.cash.value.trim()), card=parse(form.elements.card.value.trim());
+    const values=shares.map(input=>/^\d{1,3}$/.test(input.value)?Number(input.value):NaN);
+    const total=values.reduce((a,b)=>a+b,0);
+    const valid=cash!==null&&values.every(v=>v>=0&&v<=100)&&total===100;
+    const allocation=valid?pnEnvelopeSplit(cash,values):[];
+    outputs.forEach((out,i)=>{out.textContent=valid?money.format(allocation[i]/100):'·'});
+    msg.textContent=cash===null?'Укажи сумму наличных, например 300.':!valid?'Укажи проценты так, чтобы в сумме было 100%.':card===null?'Укажи сумму на карте или 0.':'На карту отдельно: '+money.format(card/100)+' BYN.';
+  }
+  form.addEventListener('submit',e=>e.preventDefault());form.addEventListener('input',draw);
+  panel.querySelector('[data-done]').onclick=()=>panel.close();
+  panel.addEventListener('close',()=>{panel.remove();trigger.focus()},{once:true});
+  draw();
+  document.body.append(panel);panel.showModal();
+}
 function setupAdmin(){
   $('bottomNav').insertAdjacentHTML('beforeend','<div class="nav-item" onclick="switchTab(\'admin\',this)">Кабинет и Настройки</div>');
   $('adminArea').innerHTML=`<div class="hidden" id="tab-admin">
@@ -1232,6 +1286,7 @@ function setupAdmin(){
   <h2>Настройки</h2>
   <div class="cabGroup">
    <button type="button" id="priceGo"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h9l8 8-9 9-8-8ZM10 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>Прайс и адрес</button>
+   <button type="button" id="pn-envelope-go" onclick="pnOpenEnvelopes(this)"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Конверты<span>Черновик</span></button>
    <details id="cabPrivacy"><summary><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5q0 6 8 10 8-4 8-10V6ZM9 12l2 2 4-4"/></svg>Безопасность<span id="cabAuth">Пароль</span></summary>
     <div class="cabBody"><p class="card-desc">Защита для «Моих дел» и проверки оплат. На запись клиентов не влияет.</p><p class="card-desc" id="faceNote" role="status"></p><button type="button" id="faceToggle" class="btn btn-glass" hidden></button></div>
    </details>
